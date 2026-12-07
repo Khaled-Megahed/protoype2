@@ -1,0 +1,131 @@
+export const I18N = {
+  ar: {
+    brandName: 'SIMULAR',
+    brandSub: 'سيميولار',
+    nav: {
+      home: 'الرئيسية',
+      explore: 'استكشف المواد',
+      lesson: 'مختبر الدرس',
+      workspace: 'مساحة العمل الحرة',
+      progress: 'تقدّمي',
+      designSystem: 'نظام التصميم',
+    },
+    controls: {
+      langToggle: 'EN',
+      langLabel: 'التبديل إلى الإنجليزية',
+      themeLight: 'ورق المختبر',
+      themeDark: 'وضع داكن',
+      guidedMode: 'موجّه (Guided)',
+      expertMode: 'متقدّم (Expert)',
+      askNib: 'اسأل المِسبار نِب',
+    },
+    landing: {
+      kicker: 'مختبر تعليمي تفاعلي لعلوم الحاسب • جامعة المنصورة',
+      titleStart: 'لا تشاهد الخوارزمية فقط —',
+      titleAccent: 'توقّعها، جرّبها، وافهم لماذا تتغيّر الحالة.',
+      lead: 'منصة عربية-أولاً تُبقي المصطلحات التقنية بالإنجليزية وتضعك أمام محرك محاكاة حتمي: تتوقّع الخطوة قبل كشفها، تعدّل المدخلات، وتكتشف بالضبط أين اختلف فهمك ولماذا.',
+      ctaStart: 'ابدأ درس المكدس (Stack)',
+      ctaWorkspace: 'افتح مساحة العمل الحرة',
+      ctaExplore: 'استكشف المسارات والمواد',
+      stat1Num: '98.6%',
+      stat1Label: 'من الطلاب واجهوا صعوبة في تتبع المفاهيم',
+      stat2Num: 'Rules First',
+      stat2Label: 'القواعد الحتمية تحسم الصواب قبل الذكاء الاصطناعي',
+      stat3Num: 'AR / EN',
+      stat3Label: 'شرح عربي واضح مع مصطلحات إنجليزية أصلية',
+      miniLabTitle: 'مختبر حي: اختبر توقّعك الآن',
+      miniLabSubtitle: 'بدون تسجيل — جرّب حلقة توقّع ← تحقّق',
+    },
+    common: {
+      available: 'متاح الآن',
+      upcoming: 'قريباً',
+      run: 'تشغيل',
+      reset: 'إعادة ضبط',
+      prev: 'السابق',
+      next: 'التالي',
+      play: 'تشغيل العرض',
+      pause: 'إيقاف مؤقت',
+      speed: 'السرعة',
+      step: 'الخطوة',
+      save: 'حفظ التجربة',
+      load: 'تحميل',
+      delete: 'حذف',
+      close: 'إغلاق',
+      minutes: 'دقائق',
+      beginner: 'مبتدئ',
+      intermediate: 'متوسط',
+      prerequisite: 'جسر المعرفة (المتطلب السابق)',
+    },
+  },
+  en: {
+    brandName: 'SIMULAR',
+    brandSub: 'Interactive CS Lab',
+    nav: {
+      home: 'Home',
+      explore: 'Explore',
+      lesson: 'Lesson Lab',
+      workspace: 'Free Workspace',
+      progress: 'Progress',
+      designSystem: 'Design System',
+    },
+    controls: {
+      langToggle: 'عربي',
+      langLabel: 'Switch to Arabic (RTL)',
+      themeLight: 'Lab Paper',
+      themeDark: 'Oscilloscope Dark',
+      guidedMode: 'Guided',
+      expertMode: 'Expert',
+      askNib: 'Ask NIB',
+    },
+    landing: {
+      kicker: 'Interactive CS Learning Lab • Mansoura University',
+      titleStart: "Don't just watch the algorithm —",
+      titleAccent: 'Predict it, perturb it, and verify why.',
+      lead: 'An Arabic-first Computer Science workbench with original English technical terms. Commit a prediction before reveal, edit live inputs, step through deterministic snapshots, and get rule-verified explanations.',
+      ctaStart: 'Start Stack Lesson',
+      ctaWorkspace: 'Open Free Workspace',
+      ctaExplore: 'Explore Subjects',
+      stat1Num: '98.6%',
+      stat1Label: 'of surveyed CS students struggle with trace concepts',
+      stat2Num: 'Rules First',
+      stat2Label: 'Deterministic engine decides correctness; AI explains why',
+      stat3Num: 'AR / EN',
+      stat3Label: 'Bilingual RTL/LTR layout with isolated code tokens',
+      miniLabTitle: 'Live Micro-Lab: Test Your Prediction',
+      miniLabSubtitle: 'No sign-up — try the Predict → Verify loop',
+    },
+    common: {
+      available: 'Available',
+      upcoming: 'Coming Soon',
+      run: 'Run',
+      reset: 'Reset',
+      prev: 'Previous',
+      next: 'Next',
+      play: 'Play',
+      pause: 'Pause',
+      speed: 'Speed',
+      step: 'Step',
+      save: 'Save Experiment',
+      load: 'Load',
+      delete: 'Delete',
+      close: 'Close',
+      minutes: 'min',
+      beginner: 'Beginner',
+      intermediate: 'Intermediate',
+      prerequisite: 'Knowledge Bridge (Prerequisite)',
+    },
+  },
+};
+
+export function t(lang, path) {
+  const parts = path.split('.');
+  let node = I18N[lang] || I18N.ar;
+  for (const part of parts) {
+    if (node && typeof node === 'object' && part in node) {
+      node = node[part];
+    } else {
+      return path;
+    }
+  }
+  return node;
+}

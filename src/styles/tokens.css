@@ -1,0 +1,263 @@
+/* ==========================================================================
+   SIMULAR (سيميولار) — Modern Arabic Computational Craft Design Tokens
+   Light (Default): "ورق المخطوط — Warm Parchment & Deep Nile"
+   Dark (Toggle):   "حِبر المخطوط — Warm Obsidian & Burnished Brass"
+   ========================================================================== */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-canvas: #faf7f2;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2ece1;
+  --bg-inset: #eae1d3;
+  --bg-elevated: #ffffff;
+  --bg-header: rgba(250, 247, 242, 0.92);
+  --bg-ide: #fcfbf8;
+  --pattern-ink: rgba(15, 82, 87, 0.055);
+
+  /* Ink */
+  --ink-primary: #162127;
+  --ink-secondary: #47545c;
+  --ink-muted: #6e7a82;
+
+  /* Hairlines & Borders */
+  --border-subtle: #e8dfd1;
+  --border-default: #d7cbb8;
+  --border-strong: #b4a48d;
+
+  /* Primary Brand: Deep Nile Teal */
+  --brand-primary: #0f5257;
+  --brand-primary-hover: #0b3f43;
+  --brand-primary-fg: #ffffff;
+  --brand-primary-soft: #e9f4f3;
+  --brand-primary-border: #b7dcda;
+
+  /* Heritage Accent: Astrolabe Brass */
+  --accent-signal: #b5741e;
+  --accent-signal-fill: #c88224;
+  --accent-signal-hover: #a66919;
+  --accent-signal-fg: #ffffff;
+  --accent-signal-soft: #fdf4e6;
+  --accent-signal-border: #edd3a5;
+
+  /* Deterministic CS State Semantics */
+  --state-push: #16795a;
+  --state-push-fill: #1b8b67;
+  --state-push-soft: #eaf6f1;
+  --state-push-border: #b3dfcf;
+
+  --state-pop: #c24b2c;
+  --state-pop-fill: #cf5534;
+  --state-pop-soft: #fdf0ec;
+  --state-pop-border: #f4c6b8;
+
+  --state-peek: #0f5257;
+  --state-peek-fill: #0f5257;
+  --state-peek-soft: #e9f4f3;
+  --state-peek-border: #b7dcda;
+
+  --state-predict: #b5741e;
+  --state-predict-fill: #c88224;
+  --state-predict-soft: #fdf4e6;
+  --state-predict-border: #edd3a5;
+
+  --state-check: #6342a8;
+  --state-check-fill: #7250ba;
+  --state-check-soft: #f3effb;
+  --state-check-border: #d5c6f2;
+
+  --state-error: #b8293d;
+  --state-error-fill: #c93347;
+  --state-error-soft: #fdefef;
+  --state-error-border: #f1c0c7;
+
+  /* Subtle Tactile Elevation */
+  --shadow-keycap: inset 0 -1px 0 rgba(22, 33, 39, 0.1);
+  --shadow-card: 0 1px 2px rgba(22, 33, 39, 0.03);
+  --shadow-overlay: 0 18px 44px -14px rgba(22, 33, 39, 0.22),
+    0 0 0 1px var(--border-default);
+
+  /* Typography */
+  --font-ar: 'Thmanyah Sans', 'IBM Plex Sans Arabic', 'Space Grotesk', system-ui,
+    -apple-system, sans-serif;
+  --font-ar-display: 'Thmanyah Serif Display', 'Thmanyah Sans', 'Readex Pro',
+    'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Thmanyah Serif Display', 'Readex Pro',
+    system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas,
+    monospace;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+}
+
+/* Warm Obsidian & Burnished Brass Dark Mode ("حِبر المخطوط") */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-canvas: #141210;
+  --bg-surface: #1c1916;
+  --bg-subtle: #26221e;
+  --bg-inset: #171411;
+  --bg-elevated: #2c2722;
+  --bg-header: rgba(20, 18, 16, 0.92);
+  --bg-ide: #171412;
+  --pattern-ink: rgba(217, 155, 60, 0.05);
+
+  --ink-primary: #f4efe6;
+  --ink-secondary: #beb6aa;
+  --ink-muted: #8f8679;
+
+  --border-subtle: #322c26;
+  --border-default: #423a32;
+  --border-strong: #5c5246;
+
+  --brand-primary: #3aa69e;
+  --brand-primary-hover: #4dbab2;
+  --brand-primary-fg: #12100e;
+  --brand-primary-soft: rgba(58, 166, 158, 0.14);
+  --brand-primary-border: rgba(58, 166, 158, 0.34);
+
+  --accent-signal: #d99b3c;
+  --accent-signal-fill: #d99b3c;
+  --accent-signal-hover: #e4ae58;
+  --accent-signal-fg: #16120c;
+  --accent-signal-soft: rgba(217, 155, 60, 0.14);
+  --accent-signal-border: rgba(217, 155, 60, 0.36);
+
+  --state-push: #48b084;
+  --state-push-fill: #34966e;
+  --state-push-soft: rgba(72, 176, 132, 0.14);
+  --state-push-border: rgba(72, 176, 132, 0.34);
+
+  --state-pop: #df6b4d;
+  --state-pop-fill: #cf593b;
+  --state-pop-soft: rgba(223, 107, 77, 0.14);
+  --state-pop-border: rgba(223, 107, 77, 0.34);
+
+  --state-peek: #3aa69e;
+  --state-peek-fill: #3aa69e;
+  --state-peek-soft: rgba(58, 166, 158, 0.14);
+  --state-peek-border: rgba(58, 166, 158, 0.34);
+
+  --state-predict: #d99b3c;
+  --state-predict-fill: #d99b3c;
+  --state-predict-soft: rgba(217, 155, 60, 0.14);
+  --state-predict-border: rgba(217, 155, 60, 0.34);
+
+  --state-check: #b395e6;
+  --state-check-fill: #8d6bc9;
+  --state-check-soft: rgba(179, 149, 230, 0.14);
+  --state-check-border: rgba(179, 149, 230, 0.34);
+
+  --state-error: #e56b78;
+  --state-error-fill: #c94857;
+  --state-error-soft: rgba(229, 107, 120, 0.14);
+  --state-error-border: rgba(229, 107, 120, 0.36);
+
+  --shadow-keycap: inset 0 -1px 0 rgba(0, 0, 0, 0.38);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.28);
+  --shadow-overlay: 0 24px 50px -12px rgba(0, 0, 0, 0.72),
+    0 0 0 1px var(--border-default);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-ar);
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-ar-display);
+  letter-spacing: -0.01em;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+code,
+pre,
+kbd,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.dot-stage,
+.arabesque-stage {
+  background-color: var(--bg-inset);
+  background-image: linear-gradient(
+      45deg,
+      var(--pattern-ink) 12%,
+      transparent 12%,
+      transparent 88%,
+      var(--pattern-ink) 88%
+    ),
+    linear-gradient(
+      -45deg,
+      var(--pattern-ink) 12%,
+      transparent 12%,
+      transparent 88%,
+      var(--pattern-ink) 88%
+    );
+  background-size: 28px 28px;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-icon {
+  animation: spin 1s linear infinite;
+}
