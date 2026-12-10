@@ -38,7 +38,7 @@ import { useTimeline } from "../hooks/useTimeline";
 import { BALANCED_BRACKETS_TASK } from "../tasks/balancedBrackets";
 import { GUIDED_WALKTHROUGH_TASK } from "../tasks/guidedWalkthrough";
 import { SimoFab } from "../components/SimoFab";
-// import { StackInternals } from "../components/StackInternals";
+import { StackInternals } from "../components/StackInternals";
 
 const STACK_STEPS = [
   { id: 1, ar: "1. ما هو Stack؟", en: "1. What is Stack?" },
