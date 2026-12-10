@@ -118,7 +118,7 @@ export function generateGroundedAiReply({
     };
   }
 
-  if (stage === 4 || q.includes('bracket') || q.includes('قوس')) {
+  if (stage === 7 || q.includes('bracket') || q.includes('قوس')) {
     return {
       sourceTag: isAr ? 'تلميح موجّه (دون كشف الحل)' : 'Guided Hint (No Spoiler)',
       text: isAr

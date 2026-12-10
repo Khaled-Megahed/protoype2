@@ -489,3 +489,20 @@
   border-color: var(--brand-primary);
   color: var(--brand-primary);
 }
+.simo-fab {
+  position: fixed;
+  bottom: 24px;
+  inset-inline-end: 24px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background: var(--brand-primary);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 55;
+  transition: transform 0.15s;
+}
+.simo-fab:hover { transform: scale(1.08); }
