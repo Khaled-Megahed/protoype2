@@ -1,22 +1,25 @@
-import { useEffect, useState } from 'react';
-import { AppFooter } from './components/AppFooter';
-import { AppHeader } from './components/AppHeader';
-import { AiLabView } from './views/AiLabView';
-import { DesignSystemView } from './views/DesignSystemView';
-import { ExploreView } from './views/ExploreView';
-import { FreeWorkspaceView } from './views/FreeWorkspaceView';
-import { LandingView } from './views/LandingView';
-import { LessonStudyView } from './views/LessonStudyView';
-import { ProgressView } from './views/ProgressView';
-import { StudentHomeView } from './views/StudentHomeView';
+import { useEffect, useState } from "react";
+import { AppFooter } from "./components/AppFooter";
+import { AppHeader } from "./components/AppHeader";
+import { AiLabView } from "./views/AiLabView";
+import { DesignSystemView } from "./views/DesignSystemView";
+import { ExploreView } from "./views/ExploreView";
+import { FreeWorkspaceView } from "./views/FreeWorkspaceView";
+import { LandingView } from "./views/LandingView";
+import { LessonStudyView } from "./views/LessonStudyView";
+import { ProgressView } from "./views/ProgressView";
+import { StudentHomeView } from "./views/StudentHomeView";
+import { AiGuideDrawer } from "./components/AiGuideDrawer";
+import { SimoFab } from "./components/SimoFab";
 
 export function App() {
-  const [activeView, setActiveView] = useState('landing');
-  const [activeLessonId, setActiveLessonId] = useState('stack');
+  const [activeView, setActiveView] = useState("landing");
+  const [activeLessonId, setActiveLessonId] = useState("stack");
   const [studyingLessonId, setStudyingLessonId] = useState(null);
-  const [workspaceInitComp, setWorkspaceInitComp] = useState('stack');
-  const [lang, setLang] = useState('ar');
-  const [theme, setTheme] = useState('light');
+  const [workspaceInitComp, setWorkspaceInitComp] = useState("stack");
+  const [lang, setLang] = useState("ar");
+  const [theme, setTheme] = useState("light");
+  const [globalSimoOpen, setGlobalSimoOpen] = useState(false);
 
   const [completedStagesCount, setCompletedStagesCount] = useState(1);
   const [predictionsCorrect, setPredictionsCorrect] = useState(0);
@@ -27,7 +30,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   }, [lang]);
 
   useEffect(() => {
@@ -35,7 +38,7 @@ export function App() {
   }, [theme]);
 
   const handleNavigate = (view) => {
-    if (view === 'explore') {
+    if (view === "explore") {
       setStudyingLessonId(null);
     }
     setActiveView(view);
@@ -44,12 +47,12 @@ export function App() {
   const handleOpenLesson = (lessonId) => {
     setActiveLessonId(lessonId);
     setStudyingLessonId(lessonId);
-    setActiveView('explore');
+    setActiveView("explore");
   };
 
   const handleOpenWorkspaceComponent = (compId) => {
-    setWorkspaceInitComp(compId === 'bubble-sort' ? 'array' : compId);
-    setActiveView('workspace');
+    setWorkspaceInitComp(compId === "bubble-sort" ? "array" : compId);
+    setActiveView("workspace");
   };
 
   const handleRecordPrediction = ({ passed, mistakeTag, hintLevelUsed }) => {
@@ -61,13 +64,13 @@ export function App() {
         {
           code: mistakeTag,
           title:
-            lang === 'ar'
+            lang === "ar"
               ? `خطأ توقّع (${mistakeTag})`
               : `Prediction Mistake (${mistakeTag})`,
           detail:
-            lang === 'ar'
-              ? 'رصد المحرك اختلافاً بين توقّعك وقواعد التنفيذ الفعلية.'
-              : 'Rule engine detected a divergence between your prediction and true execution.',
+            lang === "ar"
+              ? "رصد المحرك اختلافاً بين توقّعك وقواعد التنفيذ الفعلية."
+              : "Rule engine detected a divergence between your prediction and true execution.",
         },
         ...prev,
       ]);
@@ -83,9 +86,14 @@ export function App() {
   };
 
   const isLabLayout =
-    activeView === 'workspace' ||
-    activeView === 'lab' ||
-    (activeView === 'explore' && Boolean(studyingLessonId));
+    activeView === "workspace" ||
+    activeView === "lab" ||
+    (activeView === "explore" && Boolean(studyingLessonId));
+
+  const pageHasOwnSimo =
+    (activeView === "explore" && studyingLessonId) ||
+    activeView === "workspace" ||
+    activeView === "lab";
 
   return (
     <div className="app-shell">
@@ -93,13 +101,17 @@ export function App() {
         activeView={activeView}
         onNavigate={handleNavigate}
         lang={lang}
-        onToggleLang={() => setLang((l) => (l === 'ar' ? 'en' : 'ar'))}
+        onToggleLang={() => setLang((l) => (l === "ar" ? "en" : "ar"))}
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        onToggleTheme={() =>
+          setTheme((t) => (t === "light" ? "dark" : "light"))
+        }
       />
 
-      <main className={`page-container ${isLabLayout ? 'page-container--lab' : ''}`}>
-        {activeView === 'landing' && (
+      <main
+        className={`page-container ${isLabLayout ? "page-container--lab" : ""}`}
+      >
+        {activeView === "landing" && (
           <LandingView
             lang={lang}
             onNavigate={handleNavigate}
@@ -107,7 +119,7 @@ export function App() {
           />
         )}
 
-        {activeView === 'explore' && !studyingLessonId && (
+        {activeView === "explore" && !studyingLessonId && (
           <ExploreView
             lang={lang}
             completedStagesCount={completedStagesCount}
@@ -116,12 +128,12 @@ export function App() {
           />
         )}
 
-        {activeView === 'explore' && studyingLessonId && (
+        {activeView === "explore" && studyingLessonId && (
           <LessonStudyView
             key={studyingLessonId}
             lessonId={studyingLessonId}
             onBackToExplore={() => setStudyingLessonId(null)}
-            onGoToAiLab={() => setActiveView('lab')}
+            onGoToAiLab={() => setActiveView("lab")}
             lang={lang}
             theme={theme}
             onStepVisited={(st) =>
@@ -132,7 +144,7 @@ export function App() {
           />
         )}
 
-        {activeView === 'lab' && (
+        {activeView === "lab" && (
           <AiLabView
             lang={lang}
             theme={theme}
@@ -142,7 +154,7 @@ export function App() {
           />
         )}
 
-        {activeView === 'home' && (
+        {activeView === "home" && (
           <StudentHomeView
             lang={lang}
             activeLessonId={activeLessonId}
@@ -159,7 +171,7 @@ export function App() {
           />
         )}
 
-        {activeView === 'workspace' && (
+        {activeView === "workspace" && (
           <FreeWorkspaceView
             key={workspaceInitComp}
             lang={lang}
@@ -168,7 +180,7 @@ export function App() {
           />
         )}
 
-        {activeView === 'progress' && (
+        {activeView === "progress" && (
           <ProgressView
             lang={lang}
             completedStagesCount={completedStagesCount}
@@ -180,22 +192,37 @@ export function App() {
           />
         )}
 
-        {activeView === 'design-system' && (
+        {activeView === "design-system" && (
           <DesignSystemView
             lang={lang}
             theme={theme}
-            onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+            onToggleTheme={() =>
+              setTheme((t) => (t === "light" ? "dark" : "light"))
+            }
           />
         )}
       </main>
-
+      {!pageHasOwnSimo && (
+        <>
+          <SimoFab onClick={() => setGlobalSimoOpen(true)} lang={lang} />
+          <AiGuideDrawer
+            open={globalSimoOpen}
+            onClose={() => setGlobalSimoOpen(false)}
+            lessonId={activeLessonId}
+            lang={lang}
+            unlimited={true}
+          />
+        </>
+      )}
       <AppFooter
         lang={lang}
         theme={theme}
         onNavigate={handleNavigate}
         onOpenLesson={handleOpenLesson}
-        onToggleLang={() => setLang((l) => (l === 'ar' ? 'en' : 'ar'))}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        onToggleLang={() => setLang((l) => (l === "ar" ? "en" : "ar"))}
+        onToggleTheme={() =>
+          setTheme((t) => (t === "light" ? "dark" : "light"))
+        }
       />
     </div>
   );

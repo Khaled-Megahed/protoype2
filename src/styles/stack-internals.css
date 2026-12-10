@@ -1,0 +1,213 @@
+.si-editor {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.si-topbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* Code lines (styled like the Monaco editor in CodeEditor.jsx) */
+.si-code {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 21px;
+  padding: 10px 0;
+  background: var(--bg-ide);
+  overflow-x: auto;
+}
+
+.si-code-empty {
+  padding: 40px 14px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  background: var(--bg-ide);
+}
+
+.si-line {
+  display: flex;
+  align-items: center;
+}
+
+.si-glyph {
+  width: 22px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  background: var(--bg-subtle);
+  align-self: stretch;
+  align-items: center;
+}
+
+.si-glyph-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-signal-fill);
+}
+
+.si-num {
+  width: 28px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 8px;
+  color: var(--ink-muted);
+  background: var(--bg-subtle);
+  align-self: stretch;
+}
+
+.si-bar {
+  width: 3px;
+  flex-shrink: 0;
+  align-self: stretch;
+}
+
+.si-text {
+  white-space: pre;
+  padding-left: 12px;
+  flex: 1;
+  color: var(--ink-primary);
+}
+
+.si-result {
+  margin-right: 12px;
+}
+
+.si-line.is-active {
+  background: var(--brand-primary-soft);
+}
+.si-line.is-active .si-num {
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+.si-line.is-active .si-bar {
+  background: var(--brand-primary);
+}
+
+.si-line.is-error {
+  background: var(--state-error-soft);
+}
+.si-line.is-error .si-num {
+  color: var(--state-error);
+}
+.si-line.is-error .si-bar,
+.si-line.is-error .si-glyph-dot {
+  background: var(--state-error);
+}
+
+/* Python syntax colors (same as the simular-light Monaco theme) */
+.si-tok-keyword { color: var(--brand-primary); font-weight: 700; }
+.si-tok-string { color: var(--state-push); }
+.si-tok-number { color: var(--accent-signal); }
+.si-tok-comment { color: var(--ink-muted); font-style: italic; }
+
+/* Memory view */
+.si-memory {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.si-memory-head {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.si-memory-cells {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-subtle);
+}
+
+.si-cell-row {
+  display: grid;
+  grid-template-columns: 58px 30px minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 10px;
+}
+
+.si-addr {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.si-cell {
+  height: 40px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  box-sizing: border-box;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.si-cell.is-free {
+  border: 1.5px dashed var(--border-strong);
+  color: var(--ink-muted);
+}
+.si-cell.is-filled {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-default);
+  color: var(--ink-primary);
+}
+.si-cell.is-top {
+  background: var(--brand-primary);
+  border: 2px solid var(--brand-primary-hover, var(--brand-primary));
+  color: var(--brand-primary-fg);
+}
+.si-cell.is-cleared {
+  background: var(--bg-surface);
+  border: 2px solid var(--brand-primary);
+  color: var(--ink-muted);
+}
+.si-cell.is-changing {
+  background: var(--accent-signal-soft);
+  border: 2px solid var(--accent-signal-fill);
+  color: var(--ink-primary);
+}
+
+.si-top-tag {
+  justify-content: center;
+}
+
+.si-chip-hot {
+  background: var(--accent-signal-fill);
+  border-color: var(--accent-signal-fill);
+  color: var(--accent-signal-fg);
+}
+
+.si-empty-note {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--state-error);
+  text-align: center;
+}
+
+.si-memory-foot {
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}

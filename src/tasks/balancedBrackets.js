@@ -61,6 +61,19 @@ export const BALANCED_BRACKETS_TASK = {
   ],
   defaultInput: '{[()()]}',
   starterCode: `def solve(text):
+    pairs = {')': '(', ']': '[', '}': '{'}
+
+    for char in text:
+        # STEP 1: if char is an opening bracket → push it
+
+        # STEP 2: if char is a closing bracket:
+        #   - if the stack is empty → return False
+        #   - pop() and compare with pairs[char]
+        pass
+
+    # STEP 3: what should be true at the end?
+    return False
+`,solutionCode:`def solve(text):
 
     pairs = {
         ')': '(',
@@ -81,7 +94,6 @@ export const BALANCED_BRACKETS_TASK = {
             if pop() != pairs[char]:
                 return False
 
-    return is_empty()
-`,
+    return is_empty()`,
   tests: BALANCED_BRACKETS_TESTS,
 };
