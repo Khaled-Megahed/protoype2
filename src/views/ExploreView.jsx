@@ -2,26 +2,38 @@ import { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Clock,
   Cpu,
   Database,
   Flag,
+  FlaskConical,
   GitBranch,
   Layers,
-  Lightbulb,
   Lock,
-  Play,
   Puzzle,
   Search,
   Shuffle,
-  Star,
+  X,
   Zap,
 } from 'lucide-react';
 import { SUBJECT_CATALOG } from '../data/catalogData';
 import { SimoOwl } from '../components/brand/SimoOwl';
 import { SubjectSchematic } from '../components/brand/SubjectSchematic';
+import { ProgressRing } from '../components/ui/ProgressRing';
+import { TRACK_META, getTrackStats } from '../utils/trackProgress';
+import { renderBidiText } from '../utils/bidiText';
+import { normalizeSubjectId } from '../utils/urlRouter';
+
+function formatLevel(level, isAr) {
+  if (level === 'beginner') return isAr ? 'مبتدئ' : 'Beginner';
+  if (level === 'intermediate') return isAr ? 'متوسط' : 'Intermediate';
+  if (level === 'advanced') return isAr ? 'متقدم' : 'Advanced';
+  return level;
+}
 
 const ICON_MAP = {
+  'book-open': BookOpen,
   flag: Flag,
   layers: Layers,
   cpu: Cpu,
@@ -33,408 +45,346 @@ const ICON_MAP = {
   zap: Zap,
 };
 
+function computeSubjectTrackProgress(subj) {
+  const official = subj.lessons.filter((l) => Boolean(TRACK_META[l.id]));
+  if (official.length === 0) return null;
+  let completedLessons = 0;
+  let totalLessons = 0;
+  let tracksDone = 0;
+  for (const l of official) {
+    const st = getTrackStats(l.id);
+    completedLessons += st.completed;
+    totalLessons += st.total;
+    if (st.total > 0 && st.completed >= st.total) tracksDone += 1;
+  }
+  const pct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+  return {
+    completedLessons,
+    totalLessons,
+    tracksDone,
+    totalTracks: official.length,
+    pct,
+  };
+}
+
 export function ExploreView({
   lang = 'ar',
-  completedStagesCount = 1,
+  selectedSubjectId: controlledSubjectId = undefined,
+  onSelectSubject = null,
   onSelectLessonToStudy,
   onOpenWorkspaceComponent,
 }) {
   const isAr = lang === 'ar';
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
-  const [selectedSubjectId, setSelectedSubjectId] = useState(null);
-  const [showConceptList, setShowConceptList] = useState(false);
+  const [localSubjectId, setLocalSubjectId] = useState(() =>
+    typeof window !== 'undefined'
+      ? normalizeSubjectId(new URLSearchParams(window.location.search).get('subject'))
+      : null
+  );
+  const selectedSubjectId =
+    controlledSubjectId !== undefined ? controlledSubjectId : localSubjectId;
+  const setSelectedSubjectId = (nextId) => {
+    if (onSelectSubject) {
+      onSelectSubject(nextId);
+    } else {
+      setLocalSubjectId(nextId);
+    }
+  };
 
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
   const BackArrow = isAr ? ArrowRight : ArrowLeft;
 
-  const selectedSubject = SUBJECT_CATALOG.find((s) => s.id === selectedSubjectId) || null;
+  const normalizedSubjectId = normalizeSubjectId(selectedSubjectId) || selectedSubjectId;
+  const selectedSubject = SUBJECT_CATALOG.find((s) => s.id === normalizedSubjectId) || null;
 
-  // STEP 2: Topic Winding Learning Path (matches user's reference layout cleanly)
+  // STEP 2: Subject Detail with Two-Column Hero + Sticky Progress Rail
   if (selectedSubject) {
-    const totalLessons = selectedSubject.lessons.length;
-    const activeLessonIndex = selectedSubject.lessons.findIndex(
-      (l) => l.status === 'available' || l.status === 'workspace'
+    const totalTopics = selectedSubject.lessons.length;
+    const primaryAvailableLesson = selectedSubject.lessons.find((l) => l.status === 'available');
+    const availableStandalone = selectedSubject.lessons.filter(
+      (l) => !TRACK_META[l.id] && l.status === 'available'
     );
-    const hasStarted = selectedSubject.id === 'data-structures' && completedStagesCount > 1;
-    const completedCount = hasStarted ? 1 : 0;
-    const progressPct = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
-    const xpPoints = completedCount * 50;
-
-    // SVG Ring circumference (r=42 -> 2 * pi * 42 = 263.89)
-    const radius = 42;
-    const circumference = 2 * Math.PI * radius;
-    const strokeDashoffset = circumference - (progressPct / 100) * circumference;
+    const subjProgress = computeSubjectTrackProgress(selectedSubject);
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div className="exp-page">
         {/* Back Breadcrumb */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <button
             type="button"
-            className="btn btn--sm"
-            onClick={() => {
-              setSelectedSubjectId(null);
-              setShowConceptList(false);
-            }}
+            className="btn btn--sm btn--subtle"
+            style={{ minHeight: 40 }}
+            onClick={() => setSelectedSubjectId(null)}
           >
             <BackArrow size={15} />
             <span>{isAr ? 'العودة إلى المواد الدراسية' : 'Back to All Subjects'}</span>
           </button>
 
-          <span className="badge badge--mono">
-            {totalLessons} {isAr ? 'مفاهيم في هذا المسار' : 'Concepts in Track'}
+          <span className="badge badge--neutral">
+            <bdi dir="ltr">{totalTopics}</bdi>{' '}
+            {isAr ? 'موضوعات في هذه المادة' : 'Topics in Subject'}
           </span>
         </div>
 
-        {/* Two-Column Topic Roadmap Layout */}
-        <div className="topic-path-layout">
-          {/* Main Column: Header + Simo + Winding Roadmap Stage */}
-          <div className="topic-path-main">
-            <div className="topic-path-hero">
-              <div>
-                <span className="badge badge--brand" style={{ marginBottom: 8 }}>
-                  {isAr ? 'رحلة تعلّمك في' : 'Your Learning Journey in'}
-                </span>
-                <h1 style={{ margin: 0, fontSize: '1.8rem' }}>
+        <div className="ref-two-col">
+          <div className="ref-main">
+            {/* Branded Subject Hero Banner */}
+            <section className="ref-hero-banner">
+              <div className="ref-hero-banner-body">
+                <div className="ref-hero-badge-row">
+                  <span className="ref-hero-pill">
+                    {isAr ? 'موضوعات المادة' : 'Subject Path'}
+                  </span>
+                  {subjProgress ? (
+                    <span className="ref-hero-pill">
+                      <bdi dir="ltr">
+                        {subjProgress.tracksDone} / {subjProgress.totalTracks}
+                      </bdi>{' '}
+                      {isAr ? 'مسار مكتمل' : 'Tracks Done'}
+                    </span>
+                  ) : availableStandalone.length > 0 ? (
+                    <span className="ref-hero-pill">
+                      <bdi dir="ltr">{availableStandalone.length}</bdi>{' '}
+                      {isAr ? 'مختبر تفاعلي مستقل' : 'Standalone Lab'}
+                    </span>
+                  ) : (
+                    <span className="ref-hero-pill">{isAr ? 'قريباً' : 'Upcoming'}</span>
+                  )}
+                </div>
+
+                <h1 className="ref-hero-title">
                   {isAr ? selectedSubject.titleAr : selectedSubject.titleEn}
                 </h1>
-                <p style={{ margin: '6px 0 0', fontSize: '0.9rem', color: 'var(--ink-secondary)' }}>
-                  {isAr ? selectedSubject.summaryAr : selectedSubject.summaryEn}
+                <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.6, opacity: 0.92, maxWidth: '58ch' }}>
+                  {renderBidiText(isAr ? selectedSubject.summaryAr : selectedSubject.summaryEn)}
                 </p>
+
+                {primaryAvailableLesson && (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                    <button
+                      type="button"
+                      className="btn btn--sm btn--signal"
+                      style={{ minHeight: 40 }}
+                      onClick={() =>
+                        onSelectLessonToStudy && onSelectLessonToStudy(primaryAvailableLesson.id)
+                      }
+                    >
+                      <span>
+                        {isAr
+                          ? `ابدأ: ${primaryAvailableLesson.titleAr}`
+                          : `Start: ${primaryAvailableLesson.titleEn}`}
+                      </span>
+                      <ArrowIcon size={14} />
+                    </button>
+                  </div>
+                )}
               </div>
 
-              <div className="simo-speech-wrap">
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                  <SimoOwl mood="idle" size={62} />
-                  <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
-                    {isAr ? 'سيمو' : 'simo'}
-                  </span>
-                </div>
-                <div className="simo-speech-bubble">
-                  {isAr ? selectedSubject.simoGreetAr : selectedSubject.simoGreetEn}
-                </div>
+              <div style={{ position: 'relative', zIndex: 1, flexShrink: 0 }}>
+                <SimoOwl mood="idle" size={64} />
               </div>
-            </div>
+            </section>
 
-            {!showConceptList ? (
-              <div className="roadmap-stage arabesque-stage">
-                <div className="roadmap-canvas">
-                  {/* Subtle Dashed Sine Wave & Pedestals SVG */}
-                  <svg
-                    className="roadmap-wave-svg"
-                    viewBox="0 0 1000 160"
-                    fill="none"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
+            {/* Structured Track Milestone List */}
+            <div className="exp-track-list">
+              {selectedSubject.lessons.map((lesson, idx) => {
+                const TopicIcon = ICON_MAP[lesson.icon] || Layers;
+                const isAvailable = lesson.status === 'available';
+                const isWorkspace = lesson.status === 'workspace';
+                const isInteractive = isAvailable || isWorkspace;
+                const numLabel = String(idx + 1).padStart(2, '0');
+                const trackStats = TRACK_META[lesson.id] ? getTrackStats(lesson.id) : null;
+                const hasTrackProgress = Boolean(trackStats && trackStats.completed > 0);
+                const pct =
+                  trackStats && trackStats.total > 0
+                    ? Math.round((trackStats.completed / trackStats.total) * 100)
+                    : 0;
+
+                const handleOpenTopic = () => {
+                  if (isAvailable && onSelectLessonToStudy) {
+                    onSelectLessonToStudy(lesson.id);
+                  } else if (isWorkspace && onOpenWorkspaceComponent) {
+                    onOpenWorkspaceComponent(lesson.id);
+                  }
+                };
+
+                return (
+                  <article
+                    key={lesson.id}
+                    className={`exp-track-card ${isInteractive ? 'is-interactive' : 'is-upcoming'}`}
                   >
-                    <path
-                      d="M 85 110 C 185 110, 215 48, 300 48 C 385 48, 415 110, 500 110 C 585 110, 615 48, 700 48 C 785 48, 815 110, 915 110"
-                      stroke="var(--border-strong)"
-                      strokeWidth="2.5"
-                      strokeDasharray="6 6"
-                      opacity="0.7"
-                    />
-                    <ellipse cx="205" cy="94" rx="28" ry="8" fill="var(--bg-subtle)" stroke="var(--border-default)" strokeWidth="1.2" />
-                    <ellipse cx="405" cy="94" rx="28" ry="8" fill="var(--bg-subtle)" stroke="var(--border-default)" strokeWidth="1.2" />
-                    <ellipse cx="605" cy="94" rx="28" ry="8" fill="var(--bg-subtle)" stroke="var(--border-default)" strokeWidth="1.2" />
-                    <ellipse cx="805" cy="94" rx="28" ry="8" fill="var(--bg-subtle)" stroke="var(--border-default)" strokeWidth="1.2" />
-                  </svg>
-
-                  {/* 5 Staggered Lesson Stations */}
-                  <div className="roadmap-nodes-row">
-                    {selectedSubject.lessons.map((lesson, idx) => {
-                      const StationIcon = ICON_MAP[lesson.icon] || Layers;
-                      const isHigh = idx % 2 === 1;
-                      const isPrimaryActive =
-                        lesson.status === 'available' && idx === activeLessonIndex;
-                      const isInteractive =
-                        lesson.status === 'available' || lesson.status === 'workspace';
-                      const isLocked = !isInteractive;
-
-                      return (
-                        <div
-                          key={lesson.id}
-                          className={`roadmap-node ${isHigh ? 'is-high' : 'is-low'} ${
-                            isPrimaryActive
-                              ? 'roadmap-node--active'
-                              : lesson.status === 'workspace'
-                              ? 'roadmap-node--workspace'
-                              : isLocked
-                              ? 'roadmap-node--locked'
-                              : ''
+                    <div className="exp-track-card-main">
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                        <span
+                          className={`badge badge--mono ${
+                            isAvailable ? 'badge--brand' : isWorkspace ? 'badge--predict' : ''
                           }`}
                         >
-                          {isPrimaryActive && <span className="roadmap-active-dot" aria-hidden="true" />}
-                          {isLocked && (
-                            <span className="roadmap-lock-badge" aria-label={isAr ? 'مغلق' : 'Locked'}>
-                              <Lock size={12} />
-                            </span>
-                          )}
-
-                          <div className="roadmap-node-icon">
-                            <StationIcon size={18} />
-                          </div>
-
-                          <h3 className="roadmap-node-title">
-                            {isAr ? lesson.titleAr : lesson.titleEn}
-                          </h3>
-
-                          {lesson.status === 'available' && (
-                            <button
-                              type="button"
-                              className="btn btn--sm btn--primary"
-                              onClick={() =>
-                                onSelectLessonToStudy && onSelectLessonToStudy(lesson.id)
-                              }
-                            >
-                              <span>{isAr ? 'ابدأ الآن' : 'Start Now'}</span>
-                            </button>
-                          )}
-
-                          {lesson.status === 'workspace' && (
-                            <button
-                              type="button"
-                              className="btn btn--sm btn--signal"
-                              onClick={() =>
-                                onOpenWorkspaceComponent && onOpenWorkspaceComponent(lesson.id)
-                              }
-                            >
-                              <span>{isAr ? 'جرّب الآن' : 'Try Free'}</span>
-                            </button>
-                          )}
-
-                          {isLocked && (
-                            <span className="badge badge--default" style={{ fontSize: '0.72rem' }}>
-                              {isAr ? 'مغلق' : 'Locked'}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              /* Concept List / Index View Toggle */
-              <div className="card card--padded" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <strong style={{ fontSize: '0.96rem' }}>
-                  {isAr ? 'قائمة مفاهيم المسار' : 'Track Concept List'}
-                </strong>
-                {selectedSubject.lessons.map((lesson, idx) => {
-                  const StationIcon = ICON_MAP[lesson.icon] || Layers;
-                  return (
-                    <div
-                      key={lesson.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 12,
-                        padding: '12px 14px',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid var(--border-subtle)',
-                        background: 'var(--bg-subtle)',
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div className="roadmap-node-icon">
-                          <StationIcon size={17} />
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>
-                            {idx + 1}. {isAr ? lesson.titleAr : lesson.titleEn}
-                          </div>
-                          <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                            {isAr ? lesson.summaryAr : lesson.summaryEn}
-                          </div>
+                          {numLabel}
+                        </span>
+                        <div className="roadmap-node-icon" style={{ width: 32, height: 32 }}>
+                          <TopicIcon size={15} />
                         </div>
                       </div>
 
-                      {lesson.status === 'available' ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <h2 style={{ margin: 0, fontSize: '1.02rem' }}>
+                            {renderBidiText(isAr ? lesson.titleAr : lesson.titleEn)}
+                          </h2>
+                          {lesson.isIntro && (
+                            <span className="badge badge--push">
+                              {isAr ? 'مقدمة المسار' : 'Topic Intro'}
+                            </span>
+                          )}
+                          <span className="badge badge--mono">
+                            <Clock size={11} />
+                            <span>
+                              {lesson.durationMin} {isAr ? 'د' : 'm'}
+                            </span>
+                          </span>
+                        </div>
+
+                        <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+                          {renderBidiText(isAr ? lesson.summaryAr : lesson.summaryEn)}
+                        </p>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span className="badge">{formatLevel(lesson.level, isAr)}</span>
+                          {trackStats ? (
+                            <span className={`badge badge--mono ${hasTrackProgress ? 'badge--push' : ''}`}>
+                              <bdi dir="ltr">
+                                {trackStats.completed} / {trackStats.total}
+                              </bdi>
+                            </span>
+                          ) : isAvailable ? (
+                            <span className="badge badge--neutral">
+                              {isAr ? 'مختبر مستقل' : 'Standalone Lab'}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {trackStats && (
+                          <div className="exp-progress-track" aria-hidden="true">
+                            <div className="exp-progress-fill" style={{ width: `${pct}%` }} />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="exp-track-card-actions">
+                      {isAvailable && (
                         <button
                           type="button"
                           className="btn btn--sm btn--primary"
-                          onClick={() => onSelectLessonToStudy && onSelectLessonToStudy(lesson.id)}
+                          style={{ minHeight: 40 }}
+                          onClick={handleOpenTopic}
                         >
-                          <span>{isAr ? 'ابدأ الآن' : 'Start Now'}</span>
+                          <span>
+                            {hasTrackProgress
+                              ? isAr
+                                ? 'متابعة'
+                                : 'Continue'
+                              : isAr
+                              ? 'ابدأ الآن'
+                              : 'Start Now'}
+                          </span>
                           <ArrowIcon size={13} />
                         </button>
-                      ) : lesson.status === 'workspace' ? (
+                      )}
+
+                      {isWorkspace && (
                         <button
                           type="button"
                           className="btn btn--sm btn--signal"
-                          onClick={() =>
-                            onOpenWorkspaceComponent && onOpenWorkspaceComponent(lesson.id)
-                          }
+                          style={{ minHeight: 40 }}
+                          onClick={handleOpenTopic}
                         >
                           <span>{isAr ? 'افتح في المساحة الحرة' : 'Open Free Space'}</span>
+                          <ArrowIcon size={13} />
                         </button>
-                      ) : (
+                      )}
+
+                      {!isInteractive && (
                         <span className="badge badge--default">
                           <Lock size={11} />
-                          <span>{isAr ? 'قريباً' : 'Locked'}</span>
+                          <span>{isAr ? 'قريباً' : 'Upcoming'}</span>
                         </span>
                       )}
                     </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Bottom Concept Map Toggle Button */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setShowConceptList((v) => !v)}
-              >
-                <GitBranch size={15} style={{ color: 'var(--brand-primary)' }} />
-                <span>
-                  {showConceptList
-                    ? isAr
-                      ? 'العودة إلى المسار التفاعلي'
-                      : 'Back to Visual Path'
-                    : isAr
-                    ? 'عرض خريطة المفاهيم'
-                    : 'View Concept Map'}
-                </span>
-                <ArrowIcon size={14} />
-              </button>
+                  </article>
+                );
+              })}
             </div>
           </div>
 
-          {/* Right/Left Sidebar: Progress Ring + Stat Rows + Tip of the Day */}
-          <aside className="topic-path-sidebar">
-            <div className="card progress-ring-card">
-              <div style={{ position: 'relative', width: 104, height: 104, display: 'grid', placeItems: 'center' }}>
-                <svg width="104" height="104" viewBox="0 0 104 104" style={{ transform: 'rotate(-90deg)' }}>
-                  <circle
-                    cx="52"
-                    cy="52"
-                    r={radius}
-                    fill="none"
-                    stroke="var(--bg-subtle)"
-                    strokeWidth="8"
-                  />
-                  <circle
-                    cx="52"
-                    cy="52"
-                    r={radius}
-                    fill="none"
-                    stroke={progressPct > 0 ? 'var(--brand-primary)' : 'var(--accent-signal)'}
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={strokeDashoffset}
-                  />
-                </svg>
-                <strong
-                  dir="ltr"
-                  className="font-mono"
-                  style={{
-                    position: 'absolute',
-                    fontSize: '1.2rem',
-                    color: progressPct > 0 ? 'var(--brand-primary)' : 'var(--accent-signal)',
-                  }}
-                >
-                  {progressPct}%
-                </strong>
+          {/* Sticky Subject Side Rail */}
+          <aside className="ref-rail">
+            <div className="panel ref-rail-card">
+              <div className="ref-rail-card-head">
+                <h3 className="ref-rail-card-title">
+                  {isAr ? 'تقدّم المادة' : 'Subject Progress'}
+                </h3>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.84rem', fontWeight: 700, color: 'var(--brand-primary)' }}>
-                <span
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    background: 'var(--brand-primary)',
-                  }}
-                />
-                <span>{isAr ? 'جاهز للبدء' : 'Ready to Start'}</span>
-              </div>
-
-              <div className="progress-ring-stat-row">
-                <span
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: '50%',
-                    background: 'var(--brand-primary-soft)',
-                    color: 'var(--brand-primary)',
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
-                >
-                  <Play size={13} />
-                </span>
-                <div style={{ textAlign: isAr ? 'left' : 'right' }}>
-                  <div dir="ltr" className="font-mono" style={{ fontWeight: 700, fontSize: '0.92rem' }}>
-                    {completedCount} / {totalLessons}
-                  </div>
-                  <div style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>
-                    {isAr ? 'مفاهيم مكتملة' : 'Completed Concepts'}
+              {subjProgress ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                  <ProgressRing
+                    value={subjProgress.completedLessons}
+                    max={Math.max(1, subjProgress.totalLessons)}
+                    centerValue={`${subjProgress.pct}%`}
+                    centerLabel={`${subjProgress.completedLessons}/${subjProgress.totalLessons}`}
+                    ariaLabel={isAr ? 'تقدّم المسارات الرسمية' : 'Official tracks progress'}
+                  />
+                  <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', textAlign: 'center' }}>
+                    {isAr
+                      ? `${subjProgress.tracksDone} من ${subjProgress.totalTracks} مسارات رسمية مكتملة.`
+                      : `${subjProgress.tracksDone} of ${subjProgress.totalTracks} official tracks completed.`}
                   </div>
                 </div>
-              </div>
-
-              <div className="progress-ring-stat-row">
-                <span
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: '50%',
-                    background: 'var(--accent-signal-soft)',
-                    color: 'var(--accent-signal)',
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
-                >
-                  <Star size={13} />
-                </span>
-                <div style={{ textAlign: isAr ? 'left' : 'right' }}>
-                  <div dir="ltr" className="font-mono" style={{ fontWeight: 700, fontSize: '0.92rem' }}>
-                    {xpPoints}
-                  </div>
-                  <div style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>
-                    {isAr ? 'نقطة خبرة' : 'XP Earned'}
-                  </div>
+              ) : (
+                <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
+                  {availableStandalone.length > 0
+                    ? isAr
+                      ? 'تضم هذه المادة مختبراً تفاعلياً مستقلاً (CPU Scheduling) ولا تُحسب ضمن المسارات الرسمية الستة.'
+                      : 'This subject hosts a standalone interactive lab (CPU Scheduling), separate from the 6 official tracks.'
+                    : isAr
+                    ? 'مسارات هذه المادة قيد الإعداد حالياً. يمكنك تصفح خطة المواضيع والعودة قريباً.'
+                    : 'Tracks in this subject are upcoming. Preview the topic roadmap while they are prepared.'}
                 </div>
-              </div>
+              )}
             </div>
 
-            <div className="card tip-card">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span
-                  style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: '50%',
-                    background: 'var(--accent-signal-soft)',
-                    color: 'var(--accent-signal)',
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
+            {onOpenWorkspaceComponent && (
+              <div className="panel ref-rail-card ref-rail-card--dashed">
+                <h3 className="ref-rail-card-title">
+                  <FlaskConical size={16} style={{ color: 'var(--brand-primary)' }} />
+                  <span>{isAr ? 'جرّب بحرية' : 'Experiment Freely'}</span>
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+                  {isAr
+                    ? 'افتح المساحة الحرة لتجربة الهياكل والخوارزميات بقيمك الخاصة خطوة بخطوة.'
+                    : 'Launch the Free Visual Lab to test custom inputs and compare algorithms side by side.'}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--subtle"
+                  style={{ minHeight: 40, width: '100%' }}
+                  onClick={() => onOpenWorkspaceComponent('stack')}
                 >
-                  <Lightbulb size={14} />
-                </span>
-                <strong style={{ fontSize: '0.9rem' }}>
-                  {isAr ? 'نصيحة اليوم' : 'Tip of the Day'}
-                </strong>
+                  <span>{isAr ? 'افتح المساحة الحرة' : 'Open Visual Lab'}</span>
+                  <ArrowIcon size={13} />
+                </button>
               </div>
-              <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
-                {isAr ? selectedSubject.tipAr : selectedSubject.tipEn}
-              </p>
-              <span className="tip-card-accent" />
-            </div>
+            )}
           </aside>
         </div>
       </div>
     );
   }
 
-  // STEP 1: Topics / Subjects Grid
+  // STEP 1: Topics / Subjects Catalog
   const filtered = SUBJECT_CATALOG.filter((subj) => {
     if (category !== 'all' && subj.category !== category) return false;
     if (!query.trim()) return true;
@@ -450,24 +400,40 @@ export function ExploreView({
     );
   });
 
+  const totalOfficialTracks = Object.keys(TRACK_META).length;
+  const totalOfficialLessons = Object.values(TRACK_META).reduce((sum, m) => sum + m.total, 0);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div>
-        <span className="section-kicker">
-          <span className="diamond-bullet" />
-          <span>{isAr ? 'استكشف الدروس' : 'Explore Topics'}</span>
-        </span>
-        <h1 style={{ margin: '4px 0 0', fontSize: '1.5rem' }}>
-          {isAr ? 'اختر المادة الدراسية لفتح مسارها التفاعلي' : 'Choose a CS Subject to Open Its Learning Path'}
-        </h1>
-        <p style={{ margin: '6px 0 0', fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-          {isAr
-            ? 'دروس تفاعلية في مختلف فروع علوم الحاسب: هياكل البيانات، الخوارزميات، أنظمة التشغيل، والمعمارية.'
-            : 'Interactive Computer Science tracks covering Data Structures, Algorithms, Operating Systems, and Computer Architecture.'}
-        </p>
+    <div className="exp-page">
+      <div className="exp-header">
+        <div>
+          <span className="section-kicker">
+            <span className="diamond-bullet" />
+            <span>{isAr ? 'استكشف الدروس' : 'Explore Topics'}</span>
+          </span>
+          <h1 style={{ margin: '4px 0 0', fontSize: '1.55rem' }}>
+            {isAr
+              ? 'اختر المادة الدراسية لفتح مسارها التفاعلي'
+              : 'Choose a CS Subject to Open Its Learning Path'}
+          </h1>
+          <p style={{ margin: '6px 0 0', fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+            {isAr
+              ? 'دروس تفاعلية في هياكل البيانات، الخوارزميات، أنظمة التشغيل، والمعمارية.'
+              : 'Interactive Computer Science tracks covering Data Structures, Algorithms, Operating Systems, and Computer Architecture.'}
+          </p>
+        </div>
+
+        <div className="exp-hero-stats">
+          <span className="badge badge--brand">
+            <bdi dir="ltr">{totalOfficialTracks}</bdi> {isAr ? 'مسارات رسمية' : 'Official Tracks'}
+          </span>
+          <span className="badge badge--neutral">
+            <bdi dir="ltr">{totalOfficialLessons}</bdi> {isAr ? 'درساً تفاعلياً' : 'Lessons'}
+          </span>
+        </div>
       </div>
 
-      <div className="catalog-toolbar">
+      <div className="exp-filter-row">
         <div className="catalog-search-wrap">
           <Search size={15} />
           <input
@@ -479,9 +445,19 @@ export function ExploreView({
               isAr ? 'ابحث عن هياكل البيانات، نظم التشغيل، Stack...' : 'Search Data Structures, OS, Stack...'
             }
           />
+          {query && (
+            <button
+              type="button"
+              className="catalog-search-clear"
+              aria-label={isAr ? 'مسح البحث' : 'Clear search'}
+              onClick={() => setQuery('')}
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
 
-        <div className="segmented-control">
+        <div className="ref-seg-tabs" role="tablist" aria-label={isAr ? 'تصنيف المواد' : 'Subject category'}>
           {[
             { id: 'all', ar: 'الكل', en: 'All' },
             { id: 'ds-algo', ar: 'الهياكل والخوارزميات', en: 'DSA' },
@@ -490,78 +466,121 @@ export function ExploreView({
             <button
               key={cat.id}
               type="button"
-              className={`segmented-btn ${category === cat.id ? 'is-active' : ''}`}
+              role="tab"
+              aria-selected={category === cat.id}
+              className={`ref-seg-tab ${category === cat.id ? 'is-active' : ''}`}
               onClick={() => setCategory(cat.id)}
             >
-              {isAr ? cat.ar : cat.en}
+              <span className="ref-seg-tab-label">{isAr ? cat.ar : cat.en}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="subjects-grid">
-        {filtered.map((subj) => {
-          const isReady = subj.status === 'available';
+      {filtered.length === 0 ? (
+        <div className="card empty-state" style={{ padding: '44px 20px' }}>
+          <SimoOwl mood="idle" size={54} />
+          <h4>{isAr ? 'لم نجد نتائج مطابقة' : 'No matching subjects found'}</h4>
+          <p>
+            {isAr
+              ? 'جرّب كلمة بحث أخرى أو امسح الفلتر لعرض جميع المواد الدراسية.'
+              : 'Try a different keyword or clear the filters to view all subjects.'}
+          </p>
+          <button
+            type="button"
+            className="btn btn--sm btn--primary"
+            style={{ minHeight: 40 }}
+            onClick={() => {
+              setQuery('');
+              setCategory('all');
+            }}
+          >
+            {isAr ? 'مسح الفلتر' : 'Clear Filters'}
+          </button>
+        </div>
+      ) : (
+        <div className="exp-subject-grid">
+          {filtered.map((subj) => {
+            const isReady = subj.status === 'available';
+            const subjProgress = computeSubjectTrackProgress(subj);
 
-          return (
-            <div
-              key={subj.id}
-              className="card card--interactive subject-card"
-              onClick={() => setSelectedSubjectId(subj.id)}
-              style={{ cursor: 'pointer' }}
-            >
-              <div className="subject-card-visual arabesque-stage">
-                <SubjectSchematic kind={subj.schematic} />
-                <span
-                  className={`badge ${isReady ? 'badge--push' : 'badge--default'}`}
-                  style={{ position: 'absolute', top: 10, insetInlineEnd: 10 }}
-                >
-                  {isReady ? (isAr ? 'متاح للدراسة' : 'Ready') : isAr ? 'قريباً' : 'Soon'}
-                </span>
-              </div>
-
-              <div className="subject-card-body">
-                <div>
-                  <h2 style={{ margin: 0, fontSize: '1.16rem' }}>
-                    {isAr ? subj.titleAr : subj.titleEn}
-                  </h2>
-                  <p style={{ margin: '6px 0 0', fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
-                    {isAr ? subj.summaryAr : subj.summaryEn}
-                  </p>
-                </div>
-
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {subj.tags.slice(0, 3).map((tag) => (
-                    <span key={tag} className="badge badge--mono">
-                      {tag}
-                    </span>
-                  ))}
-                  <span className="badge badge--brand">
-                    <Clock size={11} />
-                    <span>
-                      {subj.lessons.length} {isAr ? 'مفاهيم' : 'Lessons'}
-                    </span>
+            return (
+              <article key={subj.id} className="exp-subject-card card--interactive">
+                <div className="subject-card-visual arabesque-stage">
+                  <SubjectSchematic kind={subj.schematic} />
+                  <span
+                    className={`badge ${isReady ? 'badge--push' : 'badge--default'}`}
+                    style={{ position: 'absolute', top: 10, insetInlineEnd: 10 }}
+                  >
+                    {isReady ? (isAr ? 'متاح للدراسة' : 'Ready') : isAr ? 'قريباً' : 'Soon'}
                   </span>
                 </div>
 
-                <div style={{ marginTop: 'auto', paddingTop: 4 }}>
-                  <button
-                    type="button"
-                    className={`btn ${isReady ? 'btn--primary' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedSubjectId(subj.id);
-                    }}
-                  >
-                    <span>{isAr ? 'استكشف رحلة التعلم' : 'Explore Learning Path'}</span>
-                    <ArrowIcon size={14} />
-                  </button>
+                <div className="subject-card-body">
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: '1.16rem' }}>
+                      {isAr ? subj.titleAr : subj.titleEn}
+                    </h2>
+                    <p style={{ margin: '6px 0 0', fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
+                      {renderBidiText(isAr ? subj.summaryAr : subj.summaryEn)}
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {subj.tags.slice(0, 3).map((tag) => (
+                      <span key={tag} className="badge badge--mono">
+                        {tag}
+                      </span>
+                    ))}
+                    <span className="badge badge--brand">
+                      <Clock size={11} />
+                      <span>
+                        <bdi dir="ltr">{subj.lessons.length}</bdi>{' '}
+                        {isAr ? 'مفاهيم' : 'Lessons'}
+                      </span>
+                    </span>
+                  </div>
+
+                  {subjProgress && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                        <span>{isAr ? 'تقدّمك في المسارات الرسمية' : 'Official tracks progress'}</span>
+                        <span className="font-mono" dir="ltr">
+                          {subjProgress.completedLessons}/{subjProgress.totalLessons} ({subjProgress.pct}%)
+                        </span>
+                      </div>
+                      <div className="exp-progress-track" aria-hidden="true">
+                        <div className="exp-progress-fill" style={{ width: `${subjProgress.pct}%` }} />
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ marginTop: 'auto', paddingTop: 4 }}>
+                    <button
+                      type="button"
+                      className={`btn card-stretched-btn ${isReady ? 'btn--primary' : 'btn--subtle'}`}
+                      style={{ minHeight: 42 }}
+                      onClick={() => setSelectedSubjectId(subj.id)}
+                    >
+                      {!isReady && <Lock size={13} />}
+                      <span>
+                        {isReady
+                          ? isAr
+                            ? 'استكشف رحلة التعلم'
+                            : 'Explore Learning Path'
+                          : isAr
+                          ? 'استعرض الخطة (قريباً)'
+                          : 'Preview Roadmap (Soon)'}
+                      </span>
+                      <ArrowIcon size={14} />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

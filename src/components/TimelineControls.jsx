@@ -6,7 +6,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 
-const SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2];
+import { SpeedControl } from './ui/SpeedControl';
 
 export function TimelineControls({
   currentStep,
@@ -25,12 +25,6 @@ export function TimelineControls({
   const disabled = totalSteps === 0;
   const progressPercent =
     totalSteps > 0 ? Math.round((currentStep / totalSteps) * 100) : 0;
-
-  const cycleSpeed = () => {
-    const idx = SPEED_OPTIONS.indexOf(speed);
-    const next = SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length];
-    onChangeSpeed(next);
-  };
 
   return (
     <div
@@ -107,18 +101,14 @@ export function TimelineControls({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <button
-            type="button"
-            className="btn btn--sm btn--subtle font-mono"
-            onClick={cycleSpeed}
-            dir="ltr"
-            title={isAr ? 'تبديل السرعة (بطيء جداً ← سريع)' : 'Cycle playback speed'}
-          >
-            {speed}x
-          </button>
+          <SpeedControl
+            speed={speed}
+            onChange={onChangeSpeed}
+            lang={lang}
+          />
 
-          <span className="badge badge--mono badge--brand">
-            {currentStep} / {totalSteps}
+          <span className="badge badge--mono badge--brand" dir="ltr">
+            {currentStep.toLocaleString()} / {totalSteps.toLocaleString()}
           </span>
         </div>
       </div>

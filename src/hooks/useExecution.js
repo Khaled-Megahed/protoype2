@@ -1,17 +1,36 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   checkBalancedBracketsTask,
+  checkBinarySearchTask,
+  checkHotPotatoQueueTask,
+  checkLinearSearchTask,
   evaluateSingleBalancedRun,
+  evaluateSingleBinarySearchRun,
+  evaluateSingleHotPotatoRun,
+  evaluateSingleLinearSearchRun,
 } from '../ide/checkTask';
+import { BINARY_SEARCH_HELPERS_PY } from '../ide/binarySearchHelpers';
+import { LINEAR_SEARCH_HELPERS_PY } from '../ide/linearSearchHelpers';
 import {
   getPythonStatus,
   preloadPython,
   runPython,
   subscribePythonStatus,
 } from '../ide/pythonRunner';
+import { QUEUE_HELPERS_PY } from '../ide/queueHelpers';
 import { STACK_HELPERS_PY } from '../ide/stackHelpers';
 
-export function useExecution() {
+export function useExecution(track = 'stack') {
+  const isQueue = track === 'queue';
+  const isBs = track === 'binary-search';
+  const isLs = track === 'linear-search';
+  const helpersCode = isLs
+    ? LINEAR_SEARCH_HELPERS_PY
+    : isBs
+    ? BINARY_SEARCH_HELPERS_PY
+    : isQueue
+    ? QUEUE_HELPERS_PY
+    : STACK_HELPERS_PY;
   const [runtimeState, setRuntimeState] = useState(() => getPythonStatus());
   const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,22 +47,32 @@ export function useExecution() {
     return unsubscribe;
   }, []);
 
-  const executeCode = useCallback(async ({ code, input = '', mode = 'walkthrough' }) => {
-    setIsRunning(true);
-    setSubmissionReport(null);
-    setActiveInputLabel(mode === 'challenge' ? input : '');
+  const executeCode = useCallback(
+    async ({ code, input = '', mode = 'walkthrough', requireSolve = true }) => {
+      setIsRunning(true);
+      setSubmissionReport(null);
+      setActiveInputLabel(mode === 'challenge' ? input : '');
 
-    try {
-      const result = await runPython({
-        setup: STACK_HELPERS_PY,
-        code,
-        input,
-      });
+      try {
+        const result = await runPython({
+          setup: helpersCode,
+          code,
+          input,
+          requireSolve,
+        });
 
       setExecutionResult(result);
 
       if (mode === 'challenge') {
-        setSingleEvaluation(evaluateSingleBalancedRun(input, result));
+        setSingleEvaluation(
+          isLs
+            ? evaluateSingleLinearSearchRun(input, result, code)
+            : isBs
+            ? evaluateSingleBinarySearchRun(input, result)
+            : isQueue
+            ? evaluateSingleHotPotatoRun(input, result)
+            : evaluateSingleBalancedRun(input, result)
+        );
       } else {
         setSingleEvaluation(null);
       }
@@ -52,14 +81,22 @@ export function useExecution() {
     } finally {
       setIsRunning(false);
     }
-  }, []);
+    },
+    [helpersCode, isQueue, isBs, isLs]
+  );
 
   const submitChallenge = useCallback(async ({ code }) => {
     setIsSubmitting(true);
     setSingleEvaluation(null);
 
     try {
-      const report = await checkBalancedBracketsTask(code);
+      const report = isLs
+        ? await checkLinearSearchTask(code)
+        : isBs
+        ? await checkBinarySearchTask(code)
+        : isQueue
+        ? await checkHotPotatoQueueTask(code)
+        : await checkBalancedBracketsTask(code);
       setSubmissionReport(report);
 
       // Load the first failing test case (or the first passing test case) into the visualizer
@@ -76,6 +113,10 @@ export function useExecution() {
           stderr: '',
           events: focusTest.events || [],
           finalStack: focusTest.finalStack || [],
+          finalQueue: focusTest.finalQueue || [],
+          finalArray: focusTest.finalArray || [],
+          target: focusTest.target ?? null,
+          comparisons: focusTest.comparisons ?? 0,
           error: focusTest.error,
           errorLine: focusTest.errorLine,
           traceback: focusTest.traceback,
@@ -87,7 +128,7 @@ export function useExecution() {
     } finally {
       setIsSubmitting(false);
     }
-  }, []);
+  }, [isQueue, isBs, isLs]);
 
   const inspectTestResult = useCallback((testResult) => {
     if (!testResult) return;
@@ -99,6 +140,10 @@ export function useExecution() {
       stderr: '',
       events: testResult.events || [],
       finalStack: testResult.finalStack || [],
+      finalQueue: testResult.finalQueue || [],
+      finalArray: testResult.finalArray || [],
+      target: testResult.target ?? null,
+      comparisons: testResult.comparisons ?? 0,
       error: testResult.error,
       errorLine: testResult.errorLine,
       traceback: testResult.traceback,

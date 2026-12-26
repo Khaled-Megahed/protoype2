@@ -163,6 +163,7 @@ function executeSingleRun({
   setup = STACK_HELPERS_PY,
   code,
   input = '',
+  requireSolve = true,
   timeoutMs = DEFAULT_EXECUTION_TIMEOUT_MS,
 }) {
   return new Promise((resolve) => {
@@ -225,6 +226,7 @@ function executeSingleRun({
       setup,
       code,
       input,
+      requireSolve,
     });
   });
 }

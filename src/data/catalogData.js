@@ -19,6 +19,21 @@ export const SUBJECT_CATALOG = [
     bridgeNoteEn: 'Suggested Bridge: Arrays & Zero-Based Indexing',
     lessons: [
       {
+        id: 'ds-intro',
+        status: 'available',
+        isIntro: true,
+        icon: 'book-open',
+        durationMin: 10,
+        level: 'beginner',
+        titleAr: 'مقدمة في هياكل البيانات',
+        titleEn: 'Introduction to Data Structures',
+        hasIde: false,
+        summaryAr:
+          'ابدأ هنا! 6 دروس تفاعلية تشرح الرام، العناوين، المصفوفة مقابل العُقد المترابطة، مفهوم ADT، وكيف تختار الهيكل الأنسب.',
+        summaryEn:
+          'Start here! 6 interactive lessons on RAM addressing, Arrays vs Linked Nodes, ADTs, core ops cost, and choosing the right structure.',
+      },
+      {
         id: 'stack',
         status: 'available',
         icon: 'flag',
@@ -34,17 +49,17 @@ export const SUBJECT_CATALOG = [
       },
       {
         id: 'queue',
-        status: 'workspace',
+        status: 'available',
         icon: 'layers',
-        durationMin: 12,
+        durationMin: 18,
         level: 'beginner',
-        titleAr: 'الطابور (Queue — FIFO)',
-        titleEn: 'Queue (FIFO) & Pointers',
-        hasIde: false,
+        titleAr: 'الطابور (Queue — FIFO) وتحدي البطاطا الساخنة',
+        titleEn: 'Queue (FIFO) & Circular Memory',
+        hasIde: true,
         summaryAr:
-          'جرّب عمليات enqueue و dequeue في المساحة الحرة وشاهد انتقال Front و Rear.',
+          'مسار كامل من 15 درساً: مفهوم FIFO، الطابور الدائري في الذاكرة، كود Python، وتحدي البطاطا الساخنة.',
         summaryEn:
-          'Experiment with enqueue and dequeue in Free Space and observe Front & Rear transitions.',
+          'Full 15-lesson interactive track: FIFO concept, Circular RAM buffer, Python IDE, and Hot Potato challenge.',
       },
       {
         id: 'linked-list',
@@ -92,34 +107,63 @@ export const SUBJECT_CATALOG = [
     titleAr: 'الخوارزميات والبحث والفرز',
     titleEn: 'Algorithms & Complexity',
     summaryAr:
-      'اكتشف كيف تتقلص المقارنات مع Binary Search وقارنها بخوارزميات الفرز خطوة بخطوة.',
+      'ابدأ بالبحث الخطي O(n) على البيانات غير المرتّبة، ثم اكتشف كيف يقلّص البحث الثنائي المقارنات إلى O(log n).',
     summaryEn:
-      'Discover how Binary Search halves comparisons and trace sorting strategies step by step.',
+      'Start with sequential Linear Search O(n) on unsorted data, then see how Binary Search halves comparisons to O(log n).',
     simoGreetAr: 'جاهز لاكتشاف كفاءة الخوارزميات خطوة بخطوة؟',
     simoGreetEn: 'Ready to uncover how algorithms scale step by step?',
-    tipAr: 'راقب عدد المقارنات في Binary Search عند مضاعفة حجم المصفوفة لتفهم معنى O(log n).',
-    tipEn: 'Watch how Binary Search comparisons barely grow when doubling array size to grasp O(log n).',
-    tags: ['Binary Search', 'Bubble Sort', 'O(log n)'],
-    bridgeNoteAr: 'المتطلب المقترح: فرز المصفوفات كشرط لـ Binary Search',
-    bridgeNoteEn: 'Suggested Bridge: Sorted Arrays invariant for Binary Search',
+    tipAr: 'أنهِ البحث الخطي أولاً لتقدّر تماماً سرعة البحث الثنائي O(log n) عند مضاعفة البيانات.',
+    tipEn: 'Finish Linear Search first to truly feel the speedup of Binary Search O(log n).',
+    tags: ['Linear Search', 'Binary Search', 'Big-O', 'O(log n)'],
+    bridgeNoteAr: 'المتطلب المقترح: ابدأ بالبحث الخطي ثم انتقل للبحث الثنائي على المصفوفات المرتّبة',
+    bridgeNoteEn: 'Suggested Bridge: Linear Search first, then Binary Search on sorted arrays',
     lessons: [
+      {
+        id: 'algo-intro',
+        status: 'available',
+        isIntro: true,
+        icon: 'book-open',
+        durationMin: 10,
+        level: 'beginner',
+        titleAr: 'مقدمة في الخوارزميات',
+        titleEn: 'Introduction to Algorithms',
+        hasIde: false,
+        summaryAr:
+          'ابدأ هنا! 6 دروس تفاعلية تشرح تعريف الخوارزمية، عدّ الخطوات، Big-O، الحالات الثلاث، مقايضة الوقت بالذاكرة، والحالات الحدّية.',
+        summaryEn:
+          'Start here! 6 interactive lessons on what algorithms are, step counting, Big-O, best/worst cases, time vs space, and edge cases.',
+      },
+      {
+        id: 'linear-search',
+        status: 'available',
+        icon: 'search',
+        durationMin: 12,
+        level: 'beginner',
+        titleAr: 'البحث الخطي (Linear Search O(n))',
+        titleEn: 'Linear Search O(n)',
+        hasIde: true,
+        summaryAr:
+          'مسار كامل من 8 دروس: الفحص التسلسلي، العمل بدون ترتيب، التوقف المبكر، تنويعات الكود، وتحدي Python.',
+        summaryEn:
+          'Full 8-lesson track: sequential scan, unsorted strength, early exit, variants, and Python O(n) challenge.',
+      },
       {
         id: 'binary-search',
         status: 'available',
         icon: 'search',
-        durationMin: 14,
+        durationMin: 16,
         level: 'beginner',
-        titleAr: 'البحث الثنائي (Binary Search)',
+        titleAr: 'البحث الثنائي (Binary Search O(log n))',
         titleEn: 'Binary Search O(log n)',
-        hasIde: false,
+        hasIde: true,
         summaryAr:
-          'توقّع كيف تتحرك مؤشرات low و mid و high واكتشف سرعة البحث اللوغاريتمية.',
+          'مسار كامل من 12 درساً: فكرة البدء من المنتصف، سباق السرعة مع الخطي، الشرط المرتب، مختبر الأخطاء، وتحدي O(log n).',
         summaryEn:
-          'Predict how low, mid, and high shift and inspect logarithmic halving.',
+          'Full 12-lesson track: midpoint halving intuition, race vs Linear, sorted invariant, bug lab, and O(log n) challenge.',
       },
       {
         id: 'bubble-sort',
-        status: 'workspace',
+        status: 'upcoming',
         icon: 'shuffle',
         durationMin: 15,
         level: 'beginner',
@@ -127,9 +171,9 @@ export const SUBJECT_CATALOG = [
         titleEn: 'Bubble Sort Playground',
         hasIde: false,
         summaryAr:
-          'اختبر المصفوفة المرتبة مقابل المعكوسة في المساحة الحرة.',
+          'قريباً — مقارنة العناصر المتجاورة وتبديلها خطوة بخطوة بتعقيد O(n²).',
         summaryEn:
-          'Test sorted vs reversed arrays inside Free Space.',
+          'Upcoming — compare and swap adjacent elements step by step in O(n²).',
       },
       {
         id: 'merge-sort',
@@ -253,7 +297,7 @@ export const SUBJECT_CATALOG = [
     ],
   },
   {
-    id: 'architecture',
+    id: 'computer-architecture',
     category: 'systems',
     status: 'upcoming',
     schematic: 'logic',

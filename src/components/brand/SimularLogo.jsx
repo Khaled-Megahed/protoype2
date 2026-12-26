@@ -54,14 +54,16 @@ export function SimularLogo({
   }
 
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+    <span className="simular-logo-wrap" style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
       {markSvg}
-      <span style={{ display: 'inline-flex', flexDirection: 'column', lineHeight: 1.1 }}>
+      <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 3, lineHeight: 1.32 }}>
         <span
+          className="simular-logo-title"
           style={{
             fontFamily: isAr ? 'var(--font-ar-display)' : 'var(--font-display)',
             fontWeight: 700,
             fontSize: variant === 'compact' ? '1.02rem' : '1.16rem',
+            lineHeight: 1.32,
             color: mono ? 'currentColor' : 'var(--ink-primary)',
           }}
         >
@@ -69,12 +71,13 @@ export function SimularLogo({
         </span>
         {variant === 'full' && (
           <span
-            dir="ltr"
+            dir={isAr ? 'ltr' : 'rtl'}
             style={{
-              fontFamily: 'var(--font-display)',
+              fontFamily: isAr ? 'var(--font-display)' : 'var(--font-ar)',
               fontSize: '0.68rem',
               fontWeight: 600,
-              letterSpacing: '0.06em',
+              lineHeight: 1.25,
+              letterSpacing: isAr ? '0.16em' : '0',
               color: mono ? 'currentColor' : 'var(--ink-muted)',
             }}
           >

@@ -1,0 +1,427 @@
+/**
+ * 6 Atomic Data Structures Introduction Lessons
+ * Internally organized as Foundations (01-03) -> Abstraction & Trade-offs (04-06).
+ * `_stage` is strictly internal metadata and MUST NEVER be rendered to the user.
+ * No textbook/author citations are shown in the UI.
+ */
+
+export const DS_CORE_OPS_ROWS = [
+  {
+    op: 'Access [i]',
+    fnAr: 'قراءة عنصر مباشرةً عبر فهرسه — المصفوفة تحسب العنوان فوراً، أما القائمة المترابطة فتمشي من الرأس.',
+    fnEn: 'Read an element directly by index — Arrays compute the address immediately; Linked Lists walk from head.',
+    time: 'Array O(1) / List O(n)',
+  },
+  {
+    op: 'Search',
+    fnAr: 'البحث عن قيمة داخل بيانات غير مرتّبة يتطلب المرور على العناصر حتى نجدها.',
+    fnEn: 'Finding a value in unsorted data requires scanning elements until a match appears.',
+    time: 'O(n)',
+  },
+  {
+    op: 'Insert (End)',
+    fnAr: 'الإضافة في الطرف الأخير سريعة جداً عندما نحتفظ بمؤشر للنهاية أو بسعة متاحة.',
+    fnEn: 'Appending at the end is fast when capacity is available or a tail pointer is kept.',
+    time: 'O(1)*',
+  },
+  {
+    op: 'Insert (Middle)',
+    fnAr: 'في المصفوفة يجب إزاحة العناصر التالية لفتح مكان؛ وفي القائمة المترابطة يكفي تعديل مؤشرين فقط!',
+    fnEn: 'Arrays must shift trailing items to open a slot; Linked Lists just rewire two pointers!',
+    time: 'Array O(n) / List O(1)*',
+  },
+  {
+    op: 'Delete (Middle)',
+    fnAr: 'حذف عنصر من المنتصف في المصفوفة يفرض سحب العناصر لسد الفجوة، بخلاف إعادة ربط المؤشرات.',
+    fnEn: 'Deleting in the middle forces shifting in Arrays, whereas Linked Lists simply bypass the node.',
+    time: 'Array O(n) / List O(1)*',
+  },
+];
+
+export const DS_INTRO_CHECKPOINTS = {
+  1: {
+    id: 'dsmc-1',
+    questionAr:
+      'التمييز بين الواجهة والتنفيذ: إذا غيّرنا المحرك الداخلي لـ Stack من Dynamic Array إلى Linked List دون تغيير push و pop، ماذا يحدث لكود المستخدم؟',
+    questionEn:
+      'ADT vs Implementation: If we swap a Stack’s internal engine from Dynamic Array to Linked List without changing push() and pop(), what happens to caller code?',
+    options: [
+      { id: 'a', ar: 'يتوقف الكود بالكامل ويجب إعادة كتابته', en: 'Caller code breaks and must be rewritten' },
+      { id: 'b', ar: 'يستمر بالعمل بنفس الطريقة تماماً لأن الواجهة (ADT) لم تتغيّر!', en: 'It keeps working identically because the ADT interface stayed the same!' },
+      { id: 'c', ar: 'تتحول قاعدة LIFO تلقائياً إلى FIFO', en: 'LIFO automatically turns into FIFO' },
+    ],
+    correctId: 'b',
+    explainAr:
+      'صحيح! هذا هو جوهر الفصل بين نوع البيانات المجرّد (ADT — ماذا يفعل) والتنفيذ الفعلي (Implementation — كيف يُخزَّن في RAM).',
+    explainEn:
+      'Exact! That is the core power of separating the Abstract Data Type (what it does) from its backing implementation (how RAM stores it).',
+  },
+  2: {
+    id: 'dsmc-2',
+    questionAr:
+      'اختيار البنية الأنسب: تريد بناء طابور طباعة يخدم الملفات بالضبط حسب ترتيب وصولها (أول ملف يُطبع أولاً). أي هيكل تختار؟',
+    questionEn:
+      'Choosing a structure: You are building a print spooler that serves documents strictly in arrival order (first in, first printed). Which structure fits best?',
+    options: [
+      { id: 'a', ar: 'المكدس (Stack — LIFO)', en: 'Stack (LIFO)' },
+      { id: 'b', ar: 'الطابور (Queue — FIFO)', en: 'Queue (FIFO)' },
+      { id: 'c', ar: 'قائمة غير منظّمة بدون ترتيب', en: 'Unordered pile with no rule' },
+    ],
+    correctId: 'b',
+    explainAr:
+      'ممتاز! الطابور (Queue) يفرض قاعدة FIFO (الأول دخولاً هو الأول خروجاً) مما يضمن العدالة التامة لطلبات الطباعة.',
+    explainEn:
+      'Awesome! A Queue enforces FIFO (First-In, First-Out), guaranteeing fair arrival-order processing for print jobs.',
+  },
+};
+
+export const DS_INTRO_ROADMAP_TUTORIAL_STEPS = [
+  {
+    target: 'roadmap-active',
+    mood: 'idle',
+    titleAr: 'مدخل هياكل البيانات',
+    titleEn: 'Data Structures Intro',
+    textAr: '6 دروس تمهيدية سريعة تشرح الرام، المؤشرات، ADT، وكيف تختار البنية المناسبة قبل البدء بالمكدس والطابور!',
+    textEn: '6 concise intro lessons covering RAM, pointers, ADTs, and choosing the right structure before Stack and Queue!',
+  },
+  {
+    target: 'roadmap-progress',
+    mood: 'predict',
+    titleAr: 'تقدّم مستقل ومباشر',
+    titleEn: 'Independent Progress',
+    textAr: 'كل درس قصير فيه تجربة تفاعلية بيدك ليترسّخ الأساس قبل أي تفاصيل متقدمة.',
+    textEn: 'Every lesson pairs a quick visual explanation with a hands-on lab.',
+  },
+  {
+    target: 'simo-chat-fab',
+    mood: 'thinking',
+    titleAr: 'اسأل سيمو أي وقت',
+    titleEn: 'Ask Simo Anytime',
+    textAr: 'افتح المحادثة في الأسفل إذا أردت مثالاً إضافياً أو شرحاً أعمق لأي فكرة!',
+    textEn: 'Open chat anytime for extra examples or deeper explanations!',
+  },
+];
+
+export const DS_INTRO_SUB_LESSONS = [
+  {
+    id: 'ds-what-is',
+    num: '01',
+    _stage: 'foundations',
+    iconKey: 'book-open',
+    titleAr: 'ما هي هياكل البيانات؟ ولماذا نحتاجها؟',
+    titleEn: 'What Are Data Structures?',
+    summaryAr: 'تنظيم البيانات في الذاكرة يحدّد سرعة البحث والإضافة وسهولة بناء البرامج.',
+    summaryEn: 'How you organize data in memory determines lookup speed, update cost, and code clarity.',
+    explanationAr:
+      'هيكل البيانات (Data Structure) هو طريقة منظّمة لتخزين البيانات في الذاكرة بحيث نصل إليها ونعدّلها بأقل جهد.\n• تخيّل مكتبة من 50 كتاباً: كومة مبعثرة على الأرض تُجبرك على تفتيش كل كتاب واحدًا تلو الآخر (5 فحوصات أو أكثر!).\n• رفّ مرقّم (Array): تقفز مباشرةً إلى الكتاب رقم [3] في خطوة واحدة فقط (1 خطوة)!\n• كومة أطباق (Stack): تضع وتأخذ من الأعلى فقط.\n• طابور تذاكر (Queue): من يصل أولاً يُخدم أولاً.\n\nلماذا يهمّنا ذلك؟ لأن البيانات نفسها قد تكون مطابقة تماماً، لكن طريقة ترتيبها تقرّر هل يعمل برنامجك في جزء من الثانية أم يبطؤ بشكل واضح، وتمنع أخطاء التعامل العشوائي مع القيم.',
+    explanationEn:
+      'A Data Structure is an organized layout for storing data in memory so we can read and update it efficiently.\n• A messy desk pile forces random scanning (5+ checks just to spot one item!).\n• A numbered shelf (Array) lets you jump straight to slot [3] in 1 direct step.\n• A stack of plates (Stack) restricts access to the top.\n• A ticket line (Queue) serves strictly first-come, first-served.\n\nWhy it matters: the exact same values behave completely differently depending on layout — organization alone determines speed and prevents messy access bugs.',
+    keyPointAr: 'البيانات نفسها لا تتغيّر — طريقة التنظيم وحدها تحوّل البحث من 5 فحوصات عشوائية إلى قفزة واحدة!',
+    keyPointEn: 'Same data, different rules — organization alone turns 5 random scans into 1 direct jump!',
+    tryGoalAr: 'بدّل بين طريقتين على الأقل لتنظيم البيانات وجرّب «ابحث عن العنصر» لترى الفرق.',
+    tryGoalEn: 'Switch between at least two storage views and run a lookup to see the difference.',
+    visualizerType: 'ds-organize',
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'كومة مبعثرة = فحص بطيء',
+        titleEn: 'Messy Pile = Slow Scanning',
+        textAr: 'عندما تتراكم القيم بدون قاعدة واضحة، نضطر لتفتيشها عشوائياً للعثور على قيمة واحدة!',
+        textEn: 'When values sit in an unordered pile, we must scan randomly just to find one item!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'select_view', value: 'array' },
+        titleAr: 'ترتيبها في رفّ مرقّم (Array)',
+        titleEn: 'Sorted Into a Numbered Shelf (Array)',
+        textAr: 'بمجرد وضعها في خانات متجاورة بفهارس [0, 1, 2...] صار بإمكاننا تحديد أي خانة بالضبط!',
+        textEn: 'Arranging items into indexed slots [0, 1, 2...] unlocks direct slot targeting!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'thinking',
+        simoAction: { type: 'run_lookup' },
+        titleAr: 'قفزة مباشرة في خطوة واحدة!',
+        titleEn: '1 Direct Jump!',
+        textAr: 'شاهد! بدلاً من تفتيش الكومة كاملة، وصلنا للهدف مباشرةً لأن البيانات منظّمة.',
+        textEn: 'Watch! Instead of scanning the whole pile, organized slots reach the target directly.',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'جرّب بقية الهياكل!',
+        titleEn: 'Explore Every View!',
+        textAr: 'بدّل بين Stack و Queue و Array وجرّب «ابحث عن العنصر» لتلاحظ قاعدة كل هيكل.',
+        textEn: 'Toggle Array, Stack, and Queue views and test a lookup to see each rule in action.',
+      },
+    ],
+  },
+  {
+    id: 'ds-ram-basics',
+    num: '02',
+    _stage: 'foundations',
+    iconKey: 'database',
+    titleAr: 'كيف تخزّن الذاكرة (RAM) البيانات؟',
+    titleEn: 'How RAM Stores Data & Addresses',
+    summaryAr: 'افهم العناوين السداسية عشرية ومعادلة الوصول المباشر Base + i × size.',
+    summaryEn: 'Understand hex memory addresses and the O(1) formula Base + i × size.',
+    explanationAr:
+      'الذاكرة العشوائية (RAM) تشبه صفاً طويلاً من الخانات المتتالية، لكل خانة عنوان رقمي فريد بالنظام الست عشري (Hex).\n• مثال بالأرقام (حجم العنصر 4 بايت): إذا بدأ الصف عند 0x1000، فإن الخانة التالية تقفز بمقدار 4 بايت:\n  [0] → 0x1000  |  [1] → 0x1004  |  [2] → 0x1008  |  [3] → 0x100C\n• كيف يقفز المعالج مباشرةً إلى [3] بدون بحث؟ بمعادلة واحدة ثابتة:\n  Address = Base + (i × element_bytes) = 0x1000 + (3 × 4) = 0x100C\n\nلماذا يبدأ الترقيم من الصفر [0]؟ لأنه عند أول عنصر تصبح الإزاحة 0 × 4 = 0، فيعطي Base مباشرةً بدون خطوة طرح إضافية (i - 1) في كل عملية قراءة!\nانتبه: لو غيّرت نوع البيانات من 4B إلى 8B، تتضاعف القفزة بين العناوين فوراً.',
+    explanationEn:
+      'RAM is a long row of consecutive slots, each identified by a unique hexadecimal address.\n• Concrete example (4-byte integers starting at 0x1000): every slot jumps by 4 bytes:\n  [0] -> 0x1000  |  [1] -> 0x1004  |  [2] -> 0x1008  |  [3] -> 0x100C\n• How the CPU reaches [3] without scanning:\n  Address = Base + (i × element_bytes) = 0x1000 + (3 × 4) = 0x100C\n\nWhy 0-based indexing? At the first element, 0 × 4 = 0 lands straight on Base — saving the CPU from subtracting 1 on every single array lookup!\nCommon pitfall: confusing the index [i] with the byte address — switching from 4B to 8B doubles every address jump.',
+    keyPointAr: 'الترقيم الصفري [0] يزيل عملية (i - 1) من معادلة العنوان: Base + 0 × size = Base مباشرةً!',
+    keyPointEn: 'Zero-based indexing avoids subtracting 1 on every lookup: Base + 0 × size = Base!',
+    tryGoalAr: 'انقر على خانتين مختلفتين في شريط RAM (ويمكنك تجربة 4B و 8B) لمشاهدة حساب العنوان.',
+    tryGoalEn: 'Click two different RAM slots (and try switching 4B / 8B) to inspect live address math.',
+    visualizerType: 'ds-ram-grid',
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'صفٌ من العناوين المتتالية',
+        titleEn: 'Contiguous Addresses',
+        textAr: 'كل خانة تحجز عدداً ثابتاً من البايتات (4B أو 8B)، لذلك تقفز العناوين بخطوات متساوية!',
+        textEn: 'Each slot reserves a fixed byte stride (4B or 8B), so hex addresses step evenly!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'select_slot', value: 3 },
+        titleAr: 'حساب العنوان في خطوة واحدة!',
+        titleEn: 'Instant Address Math!',
+        textAr: 'قفزنا مباشرةً للخانة [3] بمعادلة ضرب وجمع واحدة: Base + 3 × 4 — بدون فحص [0..2]!',
+        textEn: 'Jumped straight to [3] with Base + 3 × 4 — zero scanning of [0..2]!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'thinking',
+        simoAction: { type: 'set_stride', value: 8 },
+        titleAr: 'تغيير حجم العنصر إلى 8B',
+        titleEn: 'Switching Stride to 8B',
+        textAr: 'شاهد كيف تضاعفت الفجوة بين كل عنوانين متجاورين فوراً لأن حجم كل عنصر أصبح 8 بايت!',
+        textEn: 'Every neighboring address gap just doubled because each slot now takes 8 bytes!',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'جرّب بنفسك!',
+        titleEn: 'Try Clicking Slots!',
+        textAr: 'اختر خانتين مختلفتين أو بدّل بين 4B و 8B وراقب المعادلة تتحدّث فوراً.',
+        textEn: 'Click any two slots or toggle 4B / 8B to watch every address update live.',
+      },
+    ],
+  },
+  {
+    id: 'ds-contiguous-vs-linked',
+    num: '03',
+    _stage: 'foundations',
+    iconKey: 'git-branch',
+    titleAr: 'المصفوفات المتصلة مقابل العُقد المترابطة',
+    titleEn: 'Contiguous Arrays vs. Linked Nodes',
+    summaryAr: 'طريقتا التخزين الأساسيتان لكل هياكل البيانات: تجاور في RAM أو مؤشرات في Heap.',
+    summaryEn: 'The two core layouts behind every data structure: adjacent RAM slots vs Heap pointers.',
+    explanationAr:
+      'كل هيكل بيانات تقريباً يُبنى بإحدى طريقتين في الذاكرة:\n• المصفوفة المتصلة (Array) على [10, 20, 30, 40, 50]:\n  العناصر متلاصقة جنباً إلى جنب → قراءة [3] فورية بخطوة واحدة O(1)، لكن لإدراج عنصر جديد في المنتصف يجب إزاحة 30 و 40 و 50 يميناً لفتح خانة!\n• العُقد المترابطة (Linked Nodes):\n  كل عقدة تجلس في أي مكان فارغ في الـ Heap وتحمل قيمتها + مؤشر next* يشير للعنوان التالي. للإدراج في المنتصف نعدّل مؤشرَين فقط (بدون أي إزاحة!)، لكن للوصول إلى [3] نضطر للمشي من الرأس عبر 4 مؤشرات.\n\nالقاعدة الذهبية: المصفوفة تكسب في القفز بالفهرس، والعُقد المترابطة تكسب في مرونة الربط والتوسّع.',
+    explanationEn:
+      'Nearly every structure builds on one of two memory layouts:\n• Contiguous Array with [10, 20, 30, 40, 50]:\n  Adjacent RAM slots give instant O(1) read at [3], but inserting in the middle forces shifting 30, 40, and 50 right to open space!\n• Linked Nodes:\n  Nodes scatter anywhere in the Heap, each storing value + next* pointer. Middle insert rewires just 2 pointers (zero shifting!), yet reading [3] walks hop-by-hop from the head.\n\nTrade-off to remember: Arrays dominate indexed lookups; Linked Nodes dominate flexible rewiring without shifting.',
+    keyPointAr: 'المصفوفة = قفز فوري + إزاحة عند التعديل  |  العُقد المترابطة = مشي خطوة بخطوة + ربط مؤشرين فقط!',
+    keyPointEn: 'Arrays = instant jump, shifting inserts | Linked Nodes = hop-by-hop read, 2-pointer inserts!',
+    tryGoalAr: 'جرّب تشغيل العمليات في الوضعين («مصفوفة متصلة» و«عُقد مترابطة») لمقارنة الخطوات.',
+    tryGoalEn: 'Run an operation in both Contiguous Array and Linked Nodes modes to compare cost.',
+    visualizerType: 'ds-storage-compare',
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'نفس البيانات… شكلان في الذاكرة',
+        titleEn: 'Same Data, Two Layouts',
+        textAr: 'قارن بين تجاور العناصر في Array وبين تفرّقها وربطها بمؤشرات next* في Heap!',
+        textEn: 'Contrast adjacent Array slots with scattered Heap nodes linked by next* pointers!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'run_op', value: 'read' },
+        titleAr: 'مقارنة قراءة الخانة [3]',
+        titleEn: 'Reading Index [3]',
+        textAr: 'المصفوفة تقفز في خطوة واحدة فقط، بينما تمشي العُقد المترابطة على 4 مؤشرات!',
+        textEn: 'Array jumps in 1 step; Linked Nodes hop through 4 pointers to reach [3]!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'thinking',
+        simoAction: { type: 'switch_mode', value: 'linked' },
+        titleAr: 'التبديل إلى العُقد المترابطة',
+        titleEn: 'Switch to Linked Nodes',
+        textAr: 'انظر للأسهم (next*) بين العُقد — لا تحتاج الخانات أن تكون متجاورة في RAM!',
+        textEn: 'See the next* arrows linking scattered Heap slots — zero adjacency required!',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'جرّب الإدراج في الوضعين!',
+        titleEn: 'Compare Both Modes!',
+        textAr: 'جرّب «إدراج بالمنتصف» في Array ثم في Linked Nodes وراقب الإزاحة مقابل المؤشرين.',
+        textEn: 'Test Insert Middle in both Array and Linked Nodes to see shifting vs rewiring.',
+      },
+    ],
+  },
+  {
+    id: 'ds-adt-vs-impl',
+    num: '04',
+    _stage: 'abstraction',
+    iconKey: 'layers',
+    titleAr: 'الواجهة المجرّدة (ADT) مقابل التنفيذ الداخلي',
+    titleEn: 'ADT (Interface) vs. Implementation',
+    summaryAr: 'افهم الفرق بين «ماذا يقدّم الهيكل من أوامر» و«كيف يُنفَّذ داخلياً في الذاكرة».',
+    summaryEn: 'Separate the public contract (what it does) from the internal engine (how RAM stores it).',
+    explanationAr:
+      'فكّر في مقود السيارة ودواساتها: أنت تقود بنفس الطريقة سواء كان تحت الغطاء محرك بنزين أم محرك كهربائي!\n• الواجهة المجرّدة (ADT): مثل المقود — تحدّد الأوامر المتاحة فقط (مثل الإضافة، الحذف، والمعاينة) والقاعدة المنطقية.\n• التنفيذ الداخلي (Implementation): مثل المحرك تحت الغطاء — هل نخزّن البيانات فعلياً داخل Dynamic Array أم Linked Nodes؟\n\nلماذا هذا الفصل مهم في الهندسة؟ لأنك تستطيع لاحقاً استبدال المحرك الداخلي بأسلوب أسرع أو أقل استهلاكاً للذاكرة دون أن ينكسر سطر واحد في كود المستخدم الذي يستدعي الواجهة!',
+    explanationEn:
+      'Think of driving a car: the steering wheel and pedals stay identical whether the hood hides a gas engine or an electric motor!\n• ADT (Abstract Data Type): the steering wheel — specifies what operations exist (insert, remove, peek) and their rules.\n• Implementation: the hidden engine — specifies how RAM actually stores items (Dynamic Array or Linked Nodes).\n\nWhy engineers love this boundary: you can swap the internal engine for better speed or lower memory without rewriting a single line of caller code!',
+    keyPointAr: 'ADT = المقود (ماذا تفعل؟)  |  Implementation = المحرك الداخلي (كيف تُخزَّن في RAM؟)',
+    keyPointEn: 'ADT = Steering wheel (what it does) | Implementation = Engine (how RAM stores it).',
+    tryGoalAr: 'نفّذ عملية واحدة على الأقل بكل محرك (Array و Linked)، ثم أجب عن سؤال التحقق.',
+    tryGoalEn: 'Run at least one operation on both Array and Linked engines, then answer the Quick Check.',
+    visualizerType: 'ds-adt-machine',
+    checkpointId: 1,
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'نفس الأزرار… محرّكان مختلفان!',
+        titleEn: 'Same Interface, Two Engines!',
+        textAr: 'أزرار الواجهة بالأعلى ثابتة مثل مقود السيارة، بينما يتغيّر المحرك بالأسفل بحرية!',
+        textEn: 'Top ADT controls stay identical like a steering wheel while the engine swaps below!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'run_insert' },
+        titleAr: 'إضافة عبر محرك Array',
+        titleEn: 'Insert via Array Engine',
+        textAr: 'اضغطنا على أمر الواجهة فأضاف العنصر داخل خانات المصفوفة المتجاورة!',
+        textEn: 'We called the public ADT insert and the Array engine stored it in adjacent slots!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'thinking',
+        simoAction: { type: 'switch_engine', value: 'linked' },
+        titleAr: 'تبديل المحرك إلى Linked Nodes!',
+        titleEn: 'Swap Engine to Linked Nodes!',
+        textAr: 'الواجهة بالأعلى لم تتغيّر حرفاً واحداً، لكن التخزين الداخلي تحوّل إلى عُقد مترابطة!',
+        textEn: 'Not a single button changed on top, yet RAM storage switched cleanly to linked nodes!',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'جرّب وأجب عن السؤال!',
+        titleEn: 'Test & Solve Quick Check!',
+        textAr: 'نفّذ إضافة أو حذف على المحرك الجديد، ثم أجب عن سؤال التحقق بالأسفل.',
+        textEn: 'Run an op on the linked engine, then answer the Quick Check below.',
+      },
+    ],
+  },
+  {
+    id: 'ds-core-ops-cost',
+    num: '05',
+    _stage: 'abstraction',
+    iconKey: 'activity',
+    titleAr: 'العمليات الأربع الأساسية وكلفة كل منها',
+    titleEn: 'The 4 Core Operations & Cost',
+    summaryAr: 'الوصول، البحث، الإدراج، والحذف — هذه هي المقاييس التي تحكم كل هيكل بيانات.',
+    summaryEn: 'Access, Search, Insert, and Delete are the four benchmarks behind every data structure.',
+    explanationAr:
+      'للمقارنة العادلة بين أي هيكلَي بيانات نقيس 4 عمليات دائماً:\n1) Access [i]: قراءة عنصر مباشرةً عبر فهرسه.\n2) Search: البحث عن قيمة غير معروف مكانها.\n3) Insert: إضافة عنصر جديد (في النهاية أو في المنتصف).\n4) Delete: حذف عنصر وإعادة ترتيب الباقي.\n\nلماذا لا يوجد هيكل واحد يتفوّق في الأربع معاً؟ لأن المكسب في عملية يكلّف في أخرى:\n• سجل محادثات تقرؤه بالفهرس وتضيف لآخره → Array أسرع.\n• قائمة تعدّل وسطها مراراً بمؤشر جاهز → Linked Nodes تتجنب الإزاحة!\nالهدف الهندسي هو اختيار الأسرع للعملية الأكثر تكراراً في برنامجك.',
+    explanationEn:
+      'Every data structure is benchmarked on 4 core operations:\n1) Access [i]: jump straight to a position.\n2) Search: find a value whose slot is unknown.\n3) Insert: add an item (end vs middle).\n4) Delete: remove an item and preserve layout.\n\nWhy no single structure wins all four: optimizing one creates cost elsewhere.\n• Chat history read by index and appended at the end -> Array wins.\n• Frequent middle edits with a node reference ready -> Linked Nodes avoid shifting!\nReal engineering matches the structure to your hottest operation.',
+    keyPointAr: 'لا يوجد «أفضل هيكل لكل شيء» — الأفضل هو الأسرع لأكثر عملية يكررها برنامجك!',
+    keyPointEn: 'There is no universal winner — pick the structure fastest for your most frequent op!',
+    tryGoalAr: 'جرّب عمليتين مختلفتين على الأقل لمقارنة عدد خطوات المصفوفة مقابل القائمة المترابطة.',
+    tryGoalEn: 'Run at least two different operations to compare Array vs Linked List step counts.',
+    visualizerType: 'ds-ops-bench',
+    showApiTable: true,
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'أربع عمليات تحكم الاختيار',
+        titleEn: 'Four Benchmarks',
+        textAr: 'شاهد كيف يتبادل Array و Linked List الفوز بالسرعة حسب نوع العملية!',
+        textEn: 'Watch Array and Linked List trade speed wins across the 4 core operations!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'run_op', value: 'access' },
+        titleAr: 'Access [i]: فوز ساحق لـ Array',
+        titleEn: 'Access [i]: Array Wins Easily',
+        textAr: 'المصفوفة تقفز فوراً O(1)، بينما تمشي القائمة المترابطة من الرأس O(n)!',
+        textEn: 'Array jumps in O(1), while Linked List walks from the head in O(n)!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'thinking',
+        simoAction: { type: 'run_op', value: 'insert-mid' },
+        titleAr: 'Insert (Middle): انقلبت النتيجة!',
+        titleEn: 'Insert (Middle): Tables Turn!',
+        textAr: 'هنا تضطر المصفوفة لإزاحة العناصر، بينما تعدّل القائمة المترابطة مؤشرين فقط!',
+        textEn: 'Here Array must shift trailing slots, while Linked List rewires just two pointers!',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'جرّب بقية العمليات!',
+        titleEn: 'Test & Inspect Table!',
+        textAr: 'جرّب Search و Insert (End) وقارن النتائج في الجدول بالأسفل.',
+        textEn: 'Try Search and Insert (End), then review the summary table underneath.',
+      },
+    ],
+  },
+  {
+    id: 'ds-choose-structure',
+    num: '06',
+    _stage: 'abstraction',
+    iconKey: 'trophy',
+    titleAr: 'كيف تختار هيكل البيانات المناسب؟',
+    titleEn: 'Choosing the Right Data Structure',
+    summaryAr: 'طبّق ما تعلّمته على 4 مواقف واقعية لتصبح جاهزاً تماماً لدراسة Stack و Queue!',
+    summaryEn: 'Match 4 real-world engineering scenarios to their ideal structure before starting Stack & Queue.',
+    explanationAr:
+      'قبل أن تبدأ أي مشروع اسأل نفسك 4 أسئلة سريعة:\n1) هل أحتاج آخر عنصر دخل فقط (LIFO — مثل Undo أو زر الرجوع)؟ ← Stack!\n2) هل أخدم الطلبات بالترتيب العادل (FIFO — مثل طابور الطباعة أو المهام)؟ ← Queue!\n3) هل أقفز كثيراً إلى فهرس محدد [i]؟ ← Array!\n4) هل أُدرج وأحذف في المنتصف كثيراً مع مؤشر جاهز؟ ← Linked List!\n\nبعد إكمال هذا الاختبار ستكون جاهزاً تماماً للدخول في المسار التالي: المكدس (Stack) ثم الطابور (Queue)!',
+    explanationEn:
+      'Use this 4-question checklist before picking a structure:\n1) Last-in, first-out (Undo / Back button)? -> Stack!\n2) Fair arrival order (print queue / task buffer)? -> Queue!\n3) Frequent direct index jumps [i]? -> Array!\n4) Frequent middle inserts/deletes with a pointer ready? -> Linked List!\n\nFinishing this lab bridges you straight into the upcoming Stack and Queue tracks!',
+    keyPointAr: 'LIFO ← Stack  |  FIFO ← Queue  |  قفز بالفهرس [i] ← Array  |  تعديل متكرر بالمنتصف ← Linked List.',
+    keyPointEn: 'LIFO -> Stack | FIFO -> Queue | Random [i] -> Array | Frequent mid edits -> Linked List.',
+    tryGoalAr: 'طابق المواقف الأربعة بالهيكل الأنسب، ثم أجب عن سؤال التحقق الختامي.',
+    tryGoalEn: 'Match all 4 scenarios correctly, then answer the final Quick Check.',
+    visualizerType: 'ds-chooser',
+    checkpointId: 2,
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'اختبار الاختيار الهندسي',
+        titleEn: 'Design Decision Lab',
+        textAr: 'طبّق الأسئلة الأربعة على كل موقف واختر البنية التي تجعل العملية الأساسية سريعة وبسيطة!',
+        textEn: 'Apply the 4-question checklist to pick the structure that fits each scenario naturally!',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'طابق المواقف الأربعة!',
+        titleEn: 'Match All 4!',
+        textAr: 'أكمل المواقف الأربعة وأجب عن سؤال التحقق لتنطلق إلى المكدس (Stack) بثقة!',
+        textEn: 'Complete all 4 matches and the Quick Check to start Stack with confidence!',
+      },
+    ],
+  },
+];

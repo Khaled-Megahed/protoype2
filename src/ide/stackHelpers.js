@@ -37,7 +37,7 @@ def _get_student_line():
     return None
 
 
-def _record_event(op, value=None, result=None, error=None):
+def _record_event(op, value=None, result=None, error=None, source_line=None):
     if len(_events) >= MAX_EVENTS:
         raise RuntimeError(
             f"Event limit exceeded: maximum {MAX_EVENTS} stack operations allowed per execution."
@@ -48,7 +48,7 @@ def _record_event(op, value=None, result=None, error=None):
         "value": _serialize_value(value),
         "stack": _snapshot_stack(),
         "result": _serialize_value(result),
-        "sourceLine": _get_student_line(),
+        "sourceLine": source_line if source_line is not None else _get_student_line(),
     }
     if error is not None:
         event["error"] = str(error)

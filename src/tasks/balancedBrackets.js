@@ -60,20 +60,26 @@ export const BALANCED_BRACKETS_TASK = {
     { input: '())', output: 'False' },
   ],
   defaultInput: '{[()()]}',
-  starterCode: `def solve(text):
-    pairs = {')': '(', ']': '[', '}': '{'}
+  scaffoldCode: `def solve(text):
+
+    pairs = {
+        ')': '(',
+        ']': '[',
+        '}': '{'
+    }
 
     for char in text:
-        # STEP 1: if char is an opening bracket → push it
+        # STEP 1: if char is an opening bracket ('(', '[', '{') -> push(char)
 
-        # STEP 2: if char is a closing bracket:
-        #   - if the stack is empty → return False
-        #   - pop() and compare with pairs[char]
+        # STEP 2: if char is a closing bracket (')', ']', '}'):
+        #   - if is_empty(): return False
+        #   - if pop() != pairs[char]: return False
         pass
 
-    # STEP 3: what should be true at the end?
+    # STEP 3: return True only if no opening brackets remain in the stack
     return False
-`,solutionCode:`def solve(text):
+`,
+  solutionCode: `def solve(text):
 
     pairs = {
         ')': '(',
@@ -94,6 +100,30 @@ export const BALANCED_BRACKETS_TASK = {
             if pop() != pairs[char]:
                 return False
 
-    return is_empty()`,
+    return is_empty()
+`,
+  starterCode: `def solve(text):
+
+    pairs = {
+        ')': '(',
+        ']': '[',
+        '}': '{'
+    }
+
+    for char in text:
+
+        if char in "([{":
+            push(char)
+
+        elif char in ")]}":
+
+            if is_empty():
+                return False
+
+            if pop() != pairs[char]:
+                return False
+
+    return is_empty()
+`,
   tests: BALANCED_BRACKETS_TESTS,
 };

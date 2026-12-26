@@ -1,7 +1,7 @@
 export function SubjectSchematic({ kind = 'stack' }) {
   if (kind === 'stack') {
     return (
-      <svg viewBox="0 0 260 110" width="215" height="92" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 260 110" width="215" height="92" fill="none" direction="ltr" aria-hidden="true">
         <path
           d="M72 20V86C72 90.4183 75.5817 94 80 94H156C160.418 94 164 90.4183 164 86V20"
           stroke="var(--border-strong)"
@@ -25,7 +25,7 @@ export function SubjectSchematic({ kind = 'stack' }) {
 
   if (kind === 'search') {
     return (
-      <svg viewBox="0 0 260 110" width="215" height="92" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 260 110" width="215" height="92" fill="none" direction="ltr" aria-hidden="true">
         {[18, 56, 94, 132, 170, 208].map((x, idx) => {
           const isMid = idx === 3;
           const isDim = idx < 2;
@@ -70,7 +70,7 @@ export function SubjectSchematic({ kind = 'stack' }) {
 
   if (kind === 'cpu') {
     return (
-      <svg viewBox="0 0 260 110" width="215" height="92" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 260 110" width="215" height="92" fill="none" direction="ltr" aria-hidden="true">
         <rect x="20" y="20" width="46" height="24" rx="4" fill="var(--bg-surface)" stroke="var(--border-default)" strokeWidth="1.4" />
         <text x="43" y="36" textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono" fill="var(--ink-primary)">P2</text>
         <rect x="74" y="20" width="46" height="24" rx="4" fill="var(--bg-surface)" stroke="var(--border-default)" strokeWidth="1.4" />
@@ -89,7 +89,7 @@ export function SubjectSchematic({ kind = 'stack' }) {
   }
 
   return (
-    <svg viewBox="0 0 260 110" width="215" height="92" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 260 110" width="215" height="92" fill="none" direction="ltr" aria-hidden="true">
       <path d="M36 38H84M36 72H84" stroke="var(--border-strong)" strokeWidth="2" />
       <path
         d="M84 26H122C142 26 156 39 156 55C156 71 142 84 122 84H84V26Z"

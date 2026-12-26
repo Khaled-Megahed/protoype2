@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Cpu, ListOrdered, Search } from 'lucide-react';
 import { StackView } from './StackView';
+import { VirtualizedCellStrip } from './ui/VirtualizedCellStrip';
 
 export function SceneRenderer({
   componentType = 'stack',
@@ -32,7 +33,7 @@ export function SceneRenderer({
   if (componentType === 'queue') {
     const queue = currentStepData?.queue || fallbackState?.queue || [];
     const headOffset = currentStepData?.headOffset ?? fallbackState?.headOffset ?? 0;
-    const transitionDuration = Math.min(1.6, Math.max(0.2, 0.44 / (animSpeed || 1)));
+    const transitionDuration = Math.min(1.6, Math.max(0.04, 0.44 / (animSpeed || 1)));
     const isDequeueOp = currentStepData?.op === 'dequeue' && !currentStepData?.error;
 
     return (
@@ -60,6 +61,7 @@ export function SceneRenderer({
 
         <div className="viz-stage-canvas arabesque-stage">
           <div
+            dir="ltr"
             style={{
               display: 'flex',
               justifyContent: 'space-between',
@@ -146,8 +148,15 @@ export function SceneRenderer({
     );
   }
 
-  if (componentType === 'binary-search' || componentType === 'bubble-sort') {
+  if (
+    componentType === 'linear-search' ||
+    componentType === 'binary-search' ||
+    componentType === 'bubble-sort'
+  ) {
+    const isLs = componentType === 'linear-search';
+    const isBs = componentType === 'binary-search';
     const arr = currentStepData?.array || fallbackState?.array || [];
+    const curIndex = currentStepData?.index;
     const low = currentStepData?.low;
     const mid = currentStepData?.mid;
     const high = currentStepData?.high;
@@ -155,6 +164,90 @@ export function SceneRenderer({
     const compareIndices = currentStepData?.compareIndices || [];
     const swapIndices = currentStepData?.swapIndices || [];
     const sortedFrom = currentStepData?.sortedFrom;
+    const displayTarget = currentStepData?.target ?? fallbackState?.target;
+    const isVirtualized = arr.length > 24;
+
+    const renderCell = (val, idx) => {
+      const isLsActive = isLs && idx === curIndex;
+      const isMid = isBs && idx === mid;
+      const isFound =
+        (isLs || isBs) &&
+        foundIdx !== null &&
+        foundIdx !== undefined &&
+        foundIdx >= 0 &&
+        idx === foundIdx;
+      const isDimmed = isLs
+        ? typeof curIndex === 'number' && idx < curIndex
+        : isBs &&
+          typeof low === 'number' &&
+          typeof high === 'number' &&
+          (idx < low || idx > high);
+      const isCompare =
+        componentType === 'bubble-sort' && compareIndices.includes(idx);
+      const isSwap =
+        componentType === 'bubble-sort' && swapIndices.includes(idx);
+      const isSorted =
+        componentType === 'bubble-sort' &&
+        typeof sortedFrom === 'number' &&
+        idx >= sortedFrom;
+
+      return (
+        <div key={`${idx}-${val}`} className="array-cell-col">
+          <div style={{ minHeight: 18, fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+            {isFound && isLs ? (
+              <span style={{ color: 'var(--state-push)' }}>HIT</span>
+            ) : isLsActive ? (
+              <span style={{ color: 'var(--brand-primary)' }}>i</span>
+            ) : isMid ? (
+              <span style={{ color: 'var(--brand-primary)' }}>MID</span>
+            ) : isSwap ? (
+              <span style={{ color: 'var(--accent-signal)' }}>SWAP</span>
+            ) : isCompare ? (
+              <span style={{ color: 'var(--brand-primary)' }}>CMP</span>
+            ) : null}
+          </div>
+          <div
+            className={`array-cell-box ${isDimmed ? 'is-dimmed' : ''} ${
+              isLsActive || isMid || isCompare ? 'is-compare' : ''
+            } ${isFound || isSorted ? 'is-found' : ''} ${isSwap ? 'is-swap' : ''}`}
+          >
+            {val}
+          </div>
+          <span className="font-mono" style={{ fontSize: '0.66rem', color: 'var(--ink-muted)' }}>
+            [{idx}]
+          </span>
+          <div style={{ minHeight: 16, fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+            {isBs && idx === low && (
+              <span style={{ color: 'var(--state-push)' }}>L</span>
+            )}{' '}
+            {isBs && idx === high && (
+              <span style={{ color: 'var(--accent-signal)' }}>H</span>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    const focusIndex = isLs
+      ? foundIdx !== null && foundIdx !== undefined && foundIdx >= 0
+        ? foundIdx
+        : typeof curIndex === 'number' && curIndex < arr.length
+        ? curIndex
+        : null
+      : isBs
+      ? foundIdx !== null && foundIdx !== undefined && foundIdx >= 0
+        ? foundIdx
+        : typeof mid === 'number' && mid >= 0
+        ? mid
+        : typeof low === 'number' && low < arr.length
+        ? low
+        : null
+      : compareIndices[0] ?? null;
+
+    const snapshotText =
+      arr.length > 20
+        ? `[${arr.slice(0, 7).join(', ')}, …, ${arr.slice(-3).join(', ')}] (n = ${arr.length.toLocaleString()})`
+        : `[${arr.join(', ')}]`;
 
     return (
       <div className="viz-stage-wrap">
@@ -163,82 +256,41 @@ export function SceneRenderer({
             <span className="badge badge--mono badge--brand">
               <Search size={13} />
               <span>
-                {componentType === 'binary-search' ? 'BINARY SEARCH' : 'BUBBLE SORT'}
+                {isLs ? 'LINEAR SEARCH' : isBs ? 'BINARY SEARCH' : 'BUBBLE SORT'}
               </span>
             </span>
-            {componentType === 'binary-search' && fallbackState?.target !== undefined && (
+            {(isLs || isBs) && displayTarget !== undefined && displayTarget !== null && (
               <span className="badge badge--mono badge--predict">
-                target = {fallbackState.target}
+                target = {displayTarget}
               </span>
             )}
           </div>
           <span className="badge badge--mono">
-            {isAr ? 'الخطوة' : 'Step'} {currentStep} / {totalSteps}
+            {isAr ? 'الخطوة' : 'Step'} {currentStep.toLocaleString()} / {totalSteps.toLocaleString()}
           </span>
         </div>
 
         <div className="viz-stage-canvas arabesque-stage">
-          <div className="array-cells-row">
-            {arr.map((val, idx) => {
-              const isMid = componentType === 'binary-search' && idx === mid;
-              const isFound =
-                componentType === 'binary-search' &&
-                foundIdx !== null &&
-                foundIdx >= 0 &&
-                idx === foundIdx;
-              const isDimmed =
-                componentType === 'binary-search' &&
-                typeof low === 'number' &&
-                typeof high === 'number' &&
-                (idx < low || idx > high);
-              const isCompare =
-                componentType === 'bubble-sort' && compareIndices.includes(idx);
-              const isSwap =
-                componentType === 'bubble-sort' && swapIndices.includes(idx);
-              const isSorted =
-                componentType === 'bubble-sort' &&
-                typeof sortedFrom === 'number' &&
-                idx >= sortedFrom;
-
-              return (
-                <div key={`${idx}-${val}`} className="array-cell-col">
-                  <div style={{ minHeight: 18, fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                    {isMid ? (
-                      <span style={{ color: 'var(--brand-primary)' }}>MID</span>
-                    ) : isSwap ? (
-                      <span style={{ color: 'var(--accent-signal)' }}>SWAP</span>
-                    ) : isCompare ? (
-                      <span style={{ color: 'var(--brand-primary)' }}>CMP</span>
-                    ) : null}
-                  </div>
-                  <div
-                    className={`array-cell-box ${isDimmed ? 'is-dimmed' : ''} ${
-                      isMid || isCompare ? 'is-compare' : ''
-                    } ${isFound || isSorted ? 'is-found' : ''} ${isSwap ? 'is-swap' : ''}`}
-                  >
-                    {val}
-                  </div>
-                  <span className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--ink-muted)' }}>
-                    [{idx}]
-                  </span>
-                  <div style={{ minHeight: 16, fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                    {componentType === 'binary-search' && idx === low && (
-                      <span style={{ color: 'var(--state-push)' }}>L</span>
-                    )}{' '}
-                    {componentType === 'binary-search' && idx === high && (
-                      <span style={{ color: 'var(--accent-signal)' }}>H</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {isVirtualized ? (
+            <VirtualizedCellStrip
+              count={arr.length}
+              itemWidth={54}
+              height={106}
+              focusIndex={focusIndex}
+              lang={lang}
+              renderItem={(idx) => renderCell(arr[idx], idx)}
+            />
+          ) : (
+            <div className="array-cells-row">
+              {arr.map((val, idx) => renderCell(val, idx))}
+            </div>
+          )}
         </div>
 
         <div className="viz-snapshot-strip">
           <span style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>Array:</span>
           <code style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
-            [{arr.join(', ')}]
+            {snapshotText}
           </code>
         </div>
       </div>
@@ -270,17 +322,46 @@ export function SceneRenderer({
         <div className="cpu-lab-grid">
           <div className="cpu-top-row">
             <div className="cpu-box">
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700 }}>
-                <span>Ready Queue</span>
-                <span style={{ color: 'var(--ink-muted)' }}>{readyQueue.length} waiting</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, gap: 6 }}>
+                <span>
+                  {isAr ? (
+                    <>
+                      طابور الجاهزية (<bdi dir="ltr">Ready Queue</bdi>)
+                    </>
+                  ) : (
+                    'Ready Queue'
+                  )}
+                </span>
+                <span style={{ color: 'var(--ink-muted)' }}>
+                  {isAr ? (
+                    <>
+                      <bdi dir="ltr">{readyQueue.length}</bdi> في الانتظار
+                    </>
+                  ) : (
+                    `${readyQueue.length} waiting`
+                  )}
+                </span>
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', minHeight: 36, alignItems: 'center' }}>
                 {readyQueue.length === 0 ? (
-                  <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>Empty</span>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                    {isAr ? 'فارغ' : 'Empty'}
+                  </span>
                 ) : (
                   readyQueue.map((p) => (
-                    <span key={p.id} className="badge badge--mono">
-                      {p.id} (rem: {p.remaining ?? p.burst})
+                    <span
+                      key={p.id}
+                      className={isAr ? 'badge badge--neutral' : 'badge badge--mono'}
+                      dir={isAr ? 'rtl' : 'ltr'}
+                    >
+                      {isAr ? (
+                        <>
+                          <bdi dir="ltr" className="font-mono">{p.id}</bdi> (متبقي:{' '}
+                          <bdi dir="ltr" className="font-mono">{p.remaining ?? p.burst}</bdi>)
+                        </>
+                      ) : (
+                        `${p.id} (rem: ${p.remaining ?? p.burst})`
+                      )}
                     </span>
                   ))
                 )}
@@ -288,32 +369,58 @@ export function SceneRenderer({
             </div>
 
             <div className="cpu-box">
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700 }}>
-                <span>CPU Core</span>
-                <span style={{ color: 'var(--ink-muted)' }}>1 Core</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, gap: 6 }}>
+                <span>
+                  {isAr ? (
+                    <>
+                      نواة المعالج (<bdi dir="ltr">CPU Core</bdi>)
+                    </>
+                  ) : (
+                    'CPU Core'
+                  )}
+                </span>
+                <span style={{ color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>
+                  {isAr ? 'نواة واحدة' : '1 Core'}
+                </span>
               </div>
               {activeProcess ? (
                 <div
-                  className="badge badge--mono badge--pop"
+                  className={isAr ? 'badge badge--pop' : 'badge badge--mono badge--pop'}
+                  dir={isAr ? 'rtl' : 'ltr'}
                   style={{ padding: '7px 10px', justifyContent: 'center', fontSize: '0.84rem' }}
                 >
-                  {activeProcess.id} (left: {activeProcess.remaining})
+                  {isAr ? (
+                    <>
+                      <bdi dir="ltr" className="font-mono">{activeProcess.id}</bdi> (المتبقي:{' '}
+                      <bdi dir="ltr" className="font-mono">{activeProcess.remaining}</bdi>)
+                    </>
+                  ) : (
+                    `${activeProcess.id} (left: ${activeProcess.remaining})`
+                  )}
                 </div>
               ) : (
                 <div
-                  className="badge badge--mono"
+                  className={isAr ? 'badge badge--neutral' : 'badge badge--mono'}
                   style={{ padding: '7px 10px', justifyContent: 'center' }}
                 >
-                  Idle (Ready)
+                  {isAr ? 'خامل (جاهز)' : 'Idle (Ready)'}
                 </div>
               )}
             </div>
           </div>
 
           <div className="cpu-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700 }}>
-              <span>Gantt Timeline</span>
-              <span style={{ color: 'var(--ink-muted)' }}>0 → {totalBurst}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, gap: 6 }}>
+              <span>
+                {isAr ? (
+                  <>
+                    مخطط جانت الزمني (<bdi dir="ltr">Gantt</bdi>)
+                  </>
+                ) : (
+                  'Gantt Timeline'
+                )}
+              </span>
+              <span dir="ltr" style={{ color: 'var(--ink-muted)' }}>0 → {totalBurst}</span>
             </div>
             <div className="gantt-bar">
               {gantt.length === 0 ? (
@@ -324,10 +431,14 @@ export function SceneRenderer({
                     placeItems: 'center',
                     fontSize: '0.75rem',
                     color: 'var(--ink-muted)',
-                    fontFamily: 'var(--font-mono)',
+                    fontFamily: isAr ? 'var(--font-ar)' : 'var(--font-mono)',
+                    paddingInline: 8,
+                    textAlign: 'center',
                   }}
                 >
-                  Timeline fills as processes execute
+                  {isAr
+                    ? 'يمتلئ المخطط الزمني مع تنفيذ العمليات'
+                    : 'Timeline fills as processes execute'}
                 </div>
               ) : (
                 gantt.map((seg, i) => {
@@ -365,10 +476,12 @@ export function SceneRenderer({
 
       <div className="viz-snapshot-strip">
         <span style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>
-          Context Switches: {currentStepData?.metrics?.contextSwitches ?? 0}
+          {isAr ? 'تبديلات السياق:' : 'Context Switches:'}{' '}
+          <bdi dir="ltr">{currentStepData?.metrics?.contextSwitches ?? 0}</bdi>
         </span>
         <code style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
-          Avg Wait: {currentStepData?.metrics?.avgWaiting ?? '—'}
+          {isAr ? 'متوسط الانتظار:' : 'Avg Wait:'}{' '}
+          <bdi dir="ltr">{currentStepData?.metrics?.avgWaiting ?? '—'}</bdi>
         </code>
       </div>
     </div>

@@ -11,6 +11,7 @@ function formatBool(val) {
 }
 
 export function CodeTask({
+  task = BALANCED_BRACKETS_TASK,
   inputValue,
   onChangeInput,
   singleEvaluation,
@@ -18,15 +19,18 @@ export function CodeTask({
 }) {
   const isAr = lang === 'ar';
   const [showExamples, setShowExamples] = useState(false);
+  const isQueueTask = task?.id === 'hot-potato-queue';
+  const isLsTask = task?.id === 'linear-search-challenge';
+  const isBsTask = task?.id === 'binary-search-challenge';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <h3 style={{ margin: 0, fontSize: '0.98rem' }}>
-            {isAr ? 'تحدي توازن الأقواس' : 'Balanced Brackets Challenge'}
+            {isAr ? task.titleAr : task.titleEn}
           </h3>
-          <CodeToken tone="brand">solve(text)</CodeToken>
+          <CodeToken tone="brand">{task.signature || 'solve(text)'}</CodeToken>
         </div>
 
         <button
@@ -43,11 +47,12 @@ export function CodeTask({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--bg-subtle)' }}>
           <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
             {isAr
-              ? BALANCED_BRACKETS_TASK.descriptionAr
-              : 'Write Python solve(text) using push(), pop(), peek(), and is_empty().'}
+              ? task.descriptionAr
+              : task.descriptionEn ||
+                'Write Python solve(text) using push(), pop(), peek(), and is_empty().'}
           </p>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} dir="ltr">
-            {BALANCED_BRACKETS_TASK.examples.map((ex) => (
+            {task.examples.map((ex) => (
               <button
                 key={ex.input}
                 type="button"
@@ -59,7 +64,7 @@ export function CodeTask({
                 <span
                   style={{
                     fontWeight: 700,
-                    color: ex.output === 'True' ? 'var(--state-push)' : 'var(--state-error)',
+                    color: ex.output === 'False' ? 'var(--state-error)' : 'var(--state-push)',
                   }}
                 >
                   {ex.output}
@@ -80,7 +85,7 @@ export function CodeTask({
           className="input-field input-field--mono"
           value={inputValue}
           onChange={(e) => onChangeInput(e.target.value)}
-          placeholder="{[()()]}"
+          placeholder={task.inputPlaceholder || '{[()()]}'}
         />
       </div>
 
@@ -104,7 +109,21 @@ export function CodeTask({
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, fontSize: '0.77rem', color: 'var(--state-predict)' }}>
                 <ShieldAlert size={13} />
                 <span>
-                  {isAr ? 'النتيجة صحيحة لكن لم تُستخدم عمليات push/pop.' : 'Stack push/pop was not used.'}
+                  {isLsTask
+                    ? isAr
+                      ? 'النتيجة صحيحة لكن لم يُستخدم فحص تسلسلي عبر حلقة for (تجنّب .index()).'
+                      : 'Correct result, but a sequential for-loop scan was not detected.'
+                    : isBsTask
+                    ? isAr
+                      ? 'النتيجة صحيحة لكن لم يتم التحقق من تنصيف O(log n) عبر low/mid/high.'
+                      : 'Correct result, but O(log n) halving via low/mid/high was not detected.'
+                    : isQueueTask
+                    ? isAr
+                      ? 'النتيجة صحيحة لكن لم تُستخدم عمليات enqueue/dequeue.'
+                      : 'Queue enqueue/dequeue was not used.'
+                    : isAr
+                    ? 'النتيجة صحيحة لكن لم تُستخدم عمليات push/pop.'
+                    : 'Stack push/pop was not used.'}
                 </span>
               </div>
             )}

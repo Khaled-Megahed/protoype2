@@ -1,0 +1,427 @@
+/**
+ * 6 Atomic Algorithms Introduction Lessons
+ * Internally organized as Foundations (01-03) -> Analysis & Correctness (04-06).
+ * `_stage` is strictly internal metadata and MUST NEVER be rendered to the user.
+ * No textbook/author citations are shown in the UI.
+ */
+
+export const ALGO_BIG_O_ROWS = [
+  {
+    op: 'O(1)',
+    fnAr: 'زمن ثابت — لا يتأثر أبداً بحجم البيانات (مثل قراءة arr[i] أو push على Stack).',
+    fnEn: 'Constant time — unaffected by input size (e.g., arr[i] access or Stack push).',
+    time: 'Instant',
+  },
+  {
+    op: 'O(log n)',
+    fnAr: 'نمو لوغاريتمي — نقسّم المساحة للنصف كل خطوة (مثل البحث الثنائي).',
+    fnEn: 'Logarithmic — cuts the problem in half each step (e.g., Binary Search).',
+    time: 'Very Fast',
+  },
+  {
+    op: 'O(n)',
+    fnAr: 'نمو خطي — نفحص العناصر بنسبة متوازية مع حجم n (مثل البحث الخطي).',
+    fnEn: 'Linear — work grows proportionally with n (e.g., Linear Search).',
+    time: 'Fair',
+  },
+  {
+    op: 'O(n log n)',
+    fnAr: 'نمو شِبه خطي — المعيار الذهبي لخوارزميات الفرز السريعة (مثل Merge Sort).',
+    fnEn: 'Linearithmic — the benchmark for efficient sorting (e.g., Merge Sort).',
+    time: 'Fast Sort',
+  },
+  {
+    op: 'O(n²)',
+    fnAr: 'نمو تربيعي — حلقات متداخلة تضاعف العمل بشكل حاد عند كبر n (مثل Bubble Sort).',
+    fnEn: 'Quadratic — nested loops explode as n grows (e.g., Bubble Sort).',
+    time: 'Slow at Scale',
+  },
+];
+
+export const ALGO_INTRO_CHECKPOINTS = {
+  1: {
+    id: 'algomc-1',
+    questionAr:
+      'تحليل الحالات: أي حالة يعتمد عليها المهندسون عادةً كضمان أمان عند تقييم سرعة خوارزمية في أسوأ الظروف؟',
+    questionEn:
+      'Case analysis: Which case do engineers rely on most to guarantee an upper bound on how slow an algorithm can get?',
+    options: [
+      { id: 'a', ar: 'أفضل حالة (Best Case)', en: 'Best Case' },
+      { id: 'b', ar: 'أسوأ حالة (Worst Case)', en: 'Worst Case' },
+      { id: 'c', ar: 'سرعة المعالج بالجيجاهرتز', en: 'CPU clock speed in GHz' },
+    ],
+    correctId: 'b',
+    explainAr:
+      'دقيق! أسوأ حالة (Worst Case) تعطينا حداً أعلى مضموناً لا تتجاوزه الخوارزمية مهما كان شكل الإدخال.',
+    explainEn:
+      'Spot on! Worst Case guarantees a strict upper bound so latency never surprises you on tough inputs.',
+  },
+  2: {
+    id: 'algomc-2',
+    questionAr:
+      'الشروط المسبقة: ما الذي يجب التحقق منه دائماً قبل تشغيل خوارزمية سريعة تفترض أن البيانات مرتّبة؟',
+    questionEn:
+      'Preconditions: What must always hold before running a fast algorithm that assumes sorted input?',
+    options: [
+      { id: 'a', ar: 'التأكد أن الشرط المسبق (مصفوفة مرتّبة) متحقق، وفحص الحالات الحدّية مثل []', en: 'Verify the precondition (sorted input) and handle edge cases like []' },
+      { id: 'b', ar: 'تشغيلها مباشرة لأن السرعة أهم من الصحة', en: 'Run it anyway because speed matters more than correctness' },
+      { id: 'c', ar: 'حذف أول وآخر عنصر قبل البدء', en: 'Delete the first and last elements before starting' },
+    ],
+    correctId: 'a',
+    explainAr:
+      'أحسنت! السرعة بلا صحة لا قيمة لها: تحقّق دائماً من الشروط المسبقة واختبر الحالات الحدّية (فراغ، عنصر واحد، تكرارات).',
+    explainEn:
+      'Well done! Speed without correctness fails: always honor preconditions and test boundary cases (empty, single, duplicates).',
+  },
+};
+
+export const ALGO_INTRO_ROADMAP_TUTORIAL_STEPS = [
+  {
+    target: 'roadmap-active',
+    mood: 'idle',
+    titleAr: 'مدخل الخوارزميات',
+    titleEn: 'Algorithms Intro',
+    textAr: '6 دروس تمهيدية تفهمك كيف نعدّ الخطوات، Big-O، الحالات الثلاث، ومقايضة الوقت بالذاكرة قبل البحث الخطي والثنائي!',
+    textEn: '6 concise intro lessons explaining step counting, Big-O, cases, and trade-offs before Linear & Binary Search!',
+  },
+  {
+    target: 'roadmap-progress',
+    mood: 'predict',
+    titleAr: 'أساس لكل الخوارزميات',
+    titleEn: 'Foundation for Every Track',
+    textAr: 'بعد هذه الدروس الستة ستقرأ تعقيدات مثل O(n) و O(log n) بسهولة تامة!',
+    textEn: 'After these 6 lessons, notations like O(n) and O(log n) will feel natural!',
+  },
+  {
+    target: 'simo-chat-fab',
+    mood: 'thinking',
+    titleAr: 'اسأل سيمو أي وقت',
+    titleEn: 'Ask Simo Anytime',
+    textAr: 'اضغط أيقونة سيمو بالأسفل إذا أردت مثالاً مبسطاً أو شرحاً إضافياً.',
+    textEn: 'Tap Simo below anytime for simpler analogies or extra examples.',
+  },
+];
+
+export const ALGO_INTRO_SUB_LESSONS = [
+  {
+    id: 'algo-what-is',
+    num: '01',
+    _stage: 'foundations',
+    iconKey: 'book-open',
+    titleAr: 'ما هي الخوارزمية؟ (المدخلات ← خطوات محدّدة ← المخرجات)',
+    titleEn: 'What Is an Algorithm?',
+    summaryAr: 'سلسلة واضحة ومنتهية من الخطوات لحل مشكلة محدّدة بدقة في كل مرة.',
+    summaryEn: 'A clear, finite sequence of deterministic steps that transforms input into the right output.',
+    explanationAr:
+      'الخوارزمية (Algorithm) ليست كوداً خاصاً بلغة معينة — هي «وصفة حل» واضحة يمكن تنفيذها بـ Python أو Java أو حتى بالورقة والقلم!\n• قارن بين هدف غامض («أوجد أكبر رقم») وخوارزمية دقيقة:\n  1) ابدأ بالفرضية best = arr[0]\n  2) لكل عنصر تالٍ: إذا كان أكبر من best فحدّث best\n  3) بعد آخر عنصر، أخرج best وتوقّف حتماً!\n\nلماذا نشترط الوضوح والنهائية؟ لأن الحاسوب لا يخمّن ولا يملك حدساً — الخطوة الغامضة تنتج أخطاء، والحلقة التي بلا نهاية تجمّد البرنامج إلى الأبد.',
+    explanationEn:
+      'An Algorithm is a language-independent recipe that works in Python, Java, or even on paper!\n• Compare a vague wish ("find the biggest number") with a deterministic recipe:\n  1) Start with best = arr[0]\n  2) For each remaining value: if value > best, update best\n  3) After the last item, output best and stop guaranteed!\n\nWhy precision and termination matter: computers cannot guess — ambiguous steps produce bugs, and non-terminating steps freeze the program.',
+    keyPointAr: 'الخوارزمية = خطة واضحة ومنتهية تعطي نفس النتيجة الصحيحة لكل إدخال صالح.',
+    keyPointEn: 'An algorithm is a finite, unambiguous recipe guaranteed to finish with the right answer.',
+    tryGoalAr: 'شغّل خطوات خوارزمية «إيجاد أكبر رقم» حتى تصل للنتيجة النهائية.',
+    tryGoalEn: 'Step through the Find-Max algorithm pipeline until it outputs the result.',
+    visualizerType: 'algo-pipeline',
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'آلة من 3 مراحل',
+        titleEn: '3-Part Pipeline',
+        textAr: 'ندخل قائمة أرقام ← نمرّ بخطوات محدّدة ومنتهية ← نضمن إخراج أكبر رقم بدقة!',
+        textEn: 'Feed numbers in -> run finite clear steps -> guarantee the exact maximum out!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'step_next' },
+        titleAr: 'كل خطوة بلا غموض',
+        titleEn: 'One Deterministic Step',
+        textAr: 'تحديث best يتم بمقارنة واحدة واضحة — لا تخمين ولا عشوائية!',
+        textEn: 'Updating best takes one crystal-clear comparison — zero guesswork!',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'أكمل التتبّع!',
+        titleEn: 'Finish the Trace!',
+        textAr: 'اضغط «الخطوة التالية» حتى تصل إلى المخرج النهائي (Output).',
+        textEn: 'Click Next Step until the pipeline reaches Output.',
+      },
+    ],
+  },
+  {
+    id: 'algo-counting-steps',
+    num: '02',
+    _stage: 'foundations',
+    iconKey: 'cpu',
+    titleAr: 'كيف نقيس السرعة؟ (عدد الخطوات لا الثواني!)',
+    titleEn: 'Counting Steps (Not Hardware Seconds)',
+    summaryAr: 'الثواني تتغيّر حسب قوة جهازك، أما عدد العمليات فيقيس كفاءة الخوارزمية بعدل.',
+    summaryEn: 'Wall-clock seconds depend on your CPU; operation counts measure the algorithm fairly.',
+    explanationAr:
+      'لماذا لا نقارن خوارزميتين بقياس المللي ثانية (ms)؟\n• لأن الثواني تكذب! تشغيل نفس الكود على معالج سريع يعطي زمناً أقصر بكثير من تشغيله على هاتف قديم أو جهاز مشغول ببرامج أخرى.\n• أما عدد الخطوات نسبةً إلى حجم المدخل (n): ففي حلقة تفحص كل عنصر مرة واحدة عند n = 1,000، ستنفّذ بالضبط 1,000 خطوة على كل حاسوب في العالم!\n\nلذلك يعتمد مهندسو البرمجيات على عدّ العمليات الأساسية (Comparisons / Assignments) لعزل ذكاء الخوارزمية عن سرعة الهاردوير.',
+    explanationEn:
+      'Why never compare two algorithms purely by wall-clock milliseconds?\n• Because seconds lie! CPU speed, background apps, and battery throttling change runtime for the exact same code.\n• Operation counts depend strictly on input size n: a single pass over n = 1,000 items runs 1,000 checks on EVERY machine on Earth!\n\nCounting core steps separates algorithm quality from hardware speed.',
+    keyPointAr: 'الثواني تقيس قوة جهازك والضغط عليه؛ عدد الخطوات يقيس ذكاء الخوارزمية وحدها!',
+    keyPointEn: 'Seconds measure hardware & load; step counts measure algorithm efficiency alone!',
+    tryGoalAr: 'جرّب التبديل بين «حاسوب سريع» و«حاسوب بطيء» وغيّر حجم البيانات n لملاحظة ثبات عدد الخطوات.',
+    tryGoalEn: 'Toggle Fast vs Slow PC and change input size n to see steps stay identical.',
+    visualizerType: 'algo-step-counter',
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'نفس الخوارزمية على جهازين',
+        titleEn: 'Same Algorithm, Two PCs',
+        textAr: 'راقب رقمَي المللي ثانية وعدد الخطوات جنباً إلى جنب!',
+        textEn: 'Watch milliseconds and exact step count side by side!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'switch_cpu', value: 'slow' },
+        titleAr: 'بدّلنا إلى جهاز بطيء',
+        titleEn: 'Switched to Slow PC',
+        textAr: 'تغيّر الوقت بالمللي ثانية فوراً، لكن عدد الخطوات لم يتحرّك بمقدار خطوة واحدة!',
+        textEn: 'Milliseconds jumped sharply, yet exact step count never budged!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'thinking',
+        simoAction: { type: 'set_n', value: 1000 },
+        titleAr: 'رفعنا حجم البيانات n = 1,000',
+        titleEn: 'Scaled Input to n = 1,000',
+        textAr: 'الآن فقط تغيّر عدد الخطوات — لأن الكلفة تتبع حجم n لا سرعة المعالج!',
+        textEn: 'Now steps actually grew — proving cost tracks n, not CPU clock speed!',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'اختبر بنفسك!',
+        titleEn: 'Test It Yourself!',
+        textAr: 'بدّل الجهاز وحجم n مجدداً لتتأكد أن عدّ الخطوات هو المقياس العادل دائماً.',
+        textEn: 'Toggle CPUs and resize n to verify why CS always counts steps.',
+      },
+    ],
+  },
+  {
+    id: 'algo-big-o-curves',
+    num: '03',
+    _stage: 'foundations',
+    iconKey: 'activity',
+    titleAr: 'معدلات النمو وترميز Big-O ببساطة',
+    titleEn: 'Big-O Growth Rates Made Visual',
+    summaryAr: 'قارن O(1) و O(log n) و O(n) و O(n²) مع نمو حجم البيانات n!',
+    summaryEn: 'Compare O(1), O(log n), O(n), and O(n²) side by side as n scales up.',
+    explanationAr:
+      'ترميز Big-O يخبرنا كم تتصاعد الخطوات عندما يكبر حجم البيانات (n) بشكل كبير:\n• O(1) ثابت: مثل فتح الصفحة رقم 1 في كتاب — خطوة واحدة دائماً!\n• O(log n) لوغاريتمي: مثل البحث في قاموس وتنصيفه كل خطوة — عند n = 1,024 تحتاج 10 خطوات فقط!\n• O(n) خطي: مثل قراءة كل صفحة في الكتاب — 1,024 خطوة.\n• O(n²) تربيعي: مثل مصافحة كل شخص في قاعة مع كل شخص آخر — عند n = 1,024 تقفز إلى أكثر من 1,000,000 خطوة!\n\nانتبه: مع 8 عناصر قد تبدو كل الخوارزميات متساوية؛ الفرق الحقيقي لا يظهر إلا عند كبر البيانات.',
+    explanationEn:
+      'Big-O describes how work scales as input size n grows large:\n• O(1) Constant: like flipping straight to page 1 — always 1 step.\n• O(log n) Logarithmic: like halving a dictionary — n = 1,024 takes just 10 steps!\n• O(n) Linear: like reading every single page — 1,024 steps.\n• O(n²) Quadratic: like everyone shaking hands with everyone else — n = 1,024 explodes past 1,000,000 steps!\n\nPitfall: tiny test inputs (n = 8) hide bad algorithms — real scaling gaps erupt at large n.',
+    keyPointAr: 'عند n = 1,024: O(log n) = 10 خطوات، بينما O(n²) تتجاوز المليون خطوة!',
+    keyPointEn: 'At n = 1,024: O(log n) takes 10 steps while O(n²) passes 1,000,000!',
+    tryGoalAr: 'اختر حجمين مختلفين (مثل 8 و 1,024) وراجع جدول Big-O بالأسفل.',
+    tryGoalEn: 'Pick at least two values of n (e.g. 8 and 1,024) and inspect the Big-O table below.',
+    visualizerType: 'algo-big-o',
+    showApiTable: true,
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'سباق معدلات النمو',
+        titleEn: 'Growth Rate Curves',
+        textAr: 'مع 8 عناصر تبدو كل المنحنيات قريبة ومخادعة — لنكبر n ونكشف الفارق!',
+        textEn: 'At n = 8 all curves look deceptively close — let’s scale n to reveal the gap!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'set_n', value: 1024 },
+        titleAr: 'انفجار O(n²)!',
+        titleEn: 'O(n²) Explodes!',
+        textAr: 'عند n = 1,024: O(log n) تحتاج 10 خطوات فقط بينما O(n²) تتجاوز مليون خطوة!',
+        textEn: 'At n = 1,024: O(log n) takes 10 steps while O(n²) hits over 1,000,000!',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'قارن أحجاماً أخرى!',
+        titleEn: 'Compare More Sizes!',
+        textAr: 'بدّل بين الأحجام وراجع جدول التعقيدات بالأسفل.',
+        textEn: 'Try other sizes and check the summary table underneath.',
+      },
+    ],
+  },
+  {
+    id: 'algo-best-avg-worst',
+    num: '04',
+    _stage: 'analysis',
+    iconKey: 'zap',
+    titleAr: 'أفضل حالة، متوسط الحالة، وأسوأ حالة',
+    titleEn: 'Best, Average & Worst Case',
+    summaryAr: 'نفس الخوارزمية قد تنهي عملها في خطوة واحدة أو تضطر لفحص كل البيانات!',
+    summaryEn: 'The same algorithm can finish in 1 check or scan every slot depending on input.',
+    explanationAr:
+      'نفس الخوارزمية قد تعطي أرقام خطوات مختلفة تماماً حسب شكل البيانات:\n• أفضل حالة (Best Case): حالفنا الحظ ووجدنا الهدف في أول خانة (1 خطوة فقط!).\n• متوسط الحالة (Average Case): ما يحدث عادةً عند توزيع عشوائي (قرابة منتصف البيانات).\n• أسوأ حالة (Worst Case): أصعب إدخال ممكن — العنصر في آخر خانة أو مفقود تماماً.\n\nلماذا يركّز المهندسون على أسوأ حالة؟ لأنها بمثابة ضمان أمان (SLA): «مهما كان الإدخال سيئاً، لن نتجاوز هذا الحد الأقصى من الخطوات!»',
+    explanationEn:
+      'The exact same algorithm runs very differently depending on input layout:\n• Best Case: lucky hit at the very first slot (just 1 check!).\n• Average Case: typical cost across random inputs (roughly halfway).\n• Worst Case: toughest input possible — item sits last or is missing completely.\n\nWhy engineers focus on Worst Case: it acts like a safety SLA — "no matter how unlucky the input is, latency will never exceed this ceiling!"',
+    keyPointAr: 'أفضل حالة تفيد للحظ؛ أسوأ حالة هي الضمان الهندسي الحقيقي لأداء النظام.',
+    keyPointEn: 'Best case is luck; Worst case is your engineering guarantee (SLA).',
+    tryGoalAr: 'جرّب تشغيل حالتين مختلفتين (مثلاً أفضل حالة ثم أسوأ حالة)، ثم أجب عن سؤال التحقق.',
+    tryGoalEn: 'Run at least two cases (e.g., Best and Worst), then answer the Quick Check.',
+    visualizerType: 'algo-cases',
+    checkpointId: 1,
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'ثلاث نتائج لنفس الكود',
+        titleEn: '3 Cases, 1 Algorithm',
+        textAr: 'شاهد كيف ينتقل نفس الكود من خطوة واحدة إلى فحص المصفوفة كلها!',
+        textEn: 'Watch the exact same loop swing from 1 check to a full scan!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'select_case', value: 'best' },
+        titleAr: 'أفضل حالة (Best Case)',
+        titleEn: 'Best Case Selected',
+        textAr: 'هنا يختبئ الهدف في البداية — لنشغّل الفحص ونرى السرعة الخاطفة!',
+        textEn: 'Target sits right up front — let’s run the scan!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'thinking',
+        simoAction: { type: 'run_scan' },
+        titleAr: 'انتهى في خطوة واحدة!',
+        titleEn: 'Done in 1 Check!',
+        textAr: 'وجدناه فوراً! الآن قارن هذا بأسوأ حالة حيث يكون العنصر في النهاية أو مفقوداً.',
+        textEn: 'Found immediately! Now compare that with Worst Case.',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'جرّب أسوأ حالة وأجب!',
+        titleEn: 'Test Worst Case & Check!',
+        textAr: 'اختر «أسوأ حالة» وشغّل الفحص، ثم أجب عن سؤال التحقق بالأسفل.',
+        textEn: 'Select Worst Case and run it, then solve the Quick Check below.',
+      },
+    ],
+  },
+  {
+    id: 'algo-time-vs-space',
+    num: '05',
+    _stage: 'analysis',
+    iconKey: 'sliders',
+    titleAr: 'مقايضة الوقت مقابل الذاكرة (Time vs. Space)',
+    titleEn: 'Time vs. Space Trade-off',
+    summaryAr: 'أحياناً نستخدم ذاكرة إضافية قليلة لنسرّع البرنامج أضعافاً مضاعفة!',
+    summaryEn: 'Spending a little extra RAM often slashes running time dramatically.',
+    explanationAr:
+      'الكفاءة لها عملتان: الوقت (Time — كم خطوة؟) والذاكرة (Space — كم RAM إضافية؟).\nانظر لمهمة اكتشاف أول عنصر مكرّر:\n• الحلقات المتداخلة: ذاكرة إضافية صفر O(1)، لكنها تقارن كل عنصر بكل ما بعده O(n²).\n• مجموعة Seen (Hash Set): نحجز ذاكرة إضافية لحفظ ما رأيناه O(n)، فتنخفض الخطوات إلى مرور واحد O(n)!\n\nمثال ملموس: اليوم قد تقلّص العمل من 14 خطوة إلى 5 فقط — لكن عند n = 10,000 تنزل الخطوات من ~50,000,000 مقارنة إلى 10,000 فقط!',
+    explanationEn:
+      'Efficiency spends two currencies: Time (steps) and Space (extra RAM).\nTake checking for duplicate values:\n• Nested Loops: zero extra RAM O(1), yet compares every pair in O(n²).\n• Seen Set: allocates O(n) extra RAM to remember seen items, finishing in one O(n) pass!\n\nConcrete payoff: on a small demo that drops ~14 steps down to ~5 — at n = 10,000 it slashes ~50,000,000 checks down to just 10,000!',
+    keyPointAr: 'دفع القليل من الذاكرة الرخيصة لتوفير ملايين العمليات الزمنية هو أحد أهم قرارات التصميم!',
+    keyPointEn: 'Spending modest RAM to eliminate millions of steps is a classic engineering win!',
+    tryGoalAr: 'جرّب تشغيل الاستراتيجيتين («بدون ذاكرة إضافية» و«بذاكرة مساعدة») لمشاهدة الفرق.',
+    tryGoalEn: 'Run both Nested Loops and Seen Set strategies to compare steps and RAM used.',
+    visualizerType: 'algo-time-space',
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'زمن أقل أم ذاكرة أقل؟',
+        titleEn: 'Save Time or Save RAM?',
+        textAr: 'راقب عدّادَي «المقارنات» و«الذاكرة الإضافية» عند كل استراتيجية!',
+        textEn: 'Compare both comparison steps and extra RAM counters side by side!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'predict',
+        simoAction: { type: 'switch_strategy', value: 'set' },
+        titleAr: 'استخدام ذاكرة مساعدة (Seen Set)',
+        titleEn: 'Switch to Seen Set',
+        textAr: 'ندفع خانة ذاكرة لكل عنصر رأيناه لنتجنّب إعادة فحصه عشرات المرات!',
+        textEn: 'We spend one extra slot per seen item so we never rescan pairs repeatedly!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'thinking',
+        simoAction: { type: 'run_check' },
+        titleAr: 'مرور واحد سريع!',
+        titleEn: 'Blazing Single Pass!',
+        textAr: 'انتهى الكشف فوراً! عند 10,000 عنصر يوفر ذلك عشرات الملايين من المقارنات.',
+        textEn: 'Done in one pass! At n = 10,000 that saves tens of millions of checks.',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'قارن مع الحلقات المتداخلة!',
+        titleEn: 'Compare Nested Loops!',
+        textAr: 'بدّل الآن إلى «حلقات متداخلة» وشغّل الفحص لتلاحظ قفزة المقارنات!',
+        textEn: 'Switch to Nested Loops and run it to see the jump in comparisons!',
+      },
+    ],
+  },
+  {
+    id: 'algo-preconditions-correctness',
+    num: '06',
+    _stage: 'analysis',
+    iconKey: 'shield-check',
+    titleAr: 'الشروط المسبقة والحالات الحدّية (Correctness First)',
+    titleEn: 'Preconditions & Edge Cases',
+    summaryAr: 'الخوارزمية السريعة لا تنفع إن كانت تعطي نتيجة خاطئة على مصفوفة فارغة أو غير مرتّبة!',
+    summaryEn: 'Fast code is useless if it breaks on empty, single-item, duplicate, or unsorted inputs.',
+    explanationAr:
+      'السرعة بلا صحة تعني الحصول على إجابة خاطئة بسرعة أكبر!\nقبل الوثوق بأي خوارزمية اختبر دائماً:\n• الشروط المسبقة (Preconditions): هل تفترض الخوارزمية بيانات مرتّبة؟ إذا كانت غير مرتّبة فستفشل الخوارزميات التي تعتمد على الترتيب (مثل Binary Search) بينما تنجح Linear Search!\n• الحالات الحدّية (Edge Cases):\n  - مصفوفة فارغة [] ← لا تصل إلى arr[0] قبل فحص الطول!\n  - عنصر واحد [42] ← تأكّد ألا تفوّته الحلقة.\n  - تكرارات [5, 5, 5] ← أي نسخة نريد (الأولى أم أي نسخة)؟\n\nالآن أصبحت جاهزاً للانتقال إلى البحث الخطي ثم البحث الثنائي!',
+    explanationEn:
+      'Speed without correctness just gives you wrong answers faster!\nAlways verify two things before trusting any algorithm:\n• Preconditions: e.g., sorted input. Unsorted arrays break Binary Search while Linear Search keeps working cleanly!\n• Edge Cases:\n  - Empty [] -> never read arr[0] without a length guard.\n  - Single item [42] -> verify loop bounds include index 0.\n  - Duplicates [5, 5, 5] -> decide whether you need the first match or any match.\n\nYou are now ready to jump straight into Linear Search and Binary Search!',
+    keyPointAr: 'اختبر دائماً [] و [42] والتكرارات والبيانات غير المرتّبة قبل الاحتفال بسرعة الكود!',
+    keyPointEn: 'Always test [], [42], duplicates, and unsorted data before celebrating speed!',
+    tryGoalAr: 'اختبر 3 حالات حدّية على الأقل لمشاهدة كيف تفشل الخوارزمية غير المحمية وتنجح المحمية، ثم أجب عن السؤال.',
+    tryGoalEn: 'Test at least 3 edge cases to contrast naive vs guarded behavior, then solve the Quick Check.',
+    visualizerType: 'algo-edge-tester',
+    checkpointId: 2,
+    tutorialSteps: [
+      {
+        target: 'viz-stage',
+        mood: 'idle',
+        titleAr: 'أين تتعطّل الخوارزميات؟',
+        titleEn: 'Where Algorithms Break',
+        textAr: 'أغلب أخطاء الإنتاج تختبئ في الحدود: فراغ، عنصر واحد، تكرارات، أو بيانات غير مرتّبة!',
+        textEn: 'Most real bugs hide at boundaries: empty, single item, duplicates, or unsorted data!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'diagnose',
+        simoAction: { type: 'test_case', value: 'empty' },
+        titleAr: 'اختبار مصفوفة فارغة []',
+        titleEn: 'Testing Empty []',
+        textAr: 'انظر كيف تنهار النسخة غير المحمية عند قراءة arr[0]، بينما ترجع المحمية بأمان!',
+        textEn: 'Watch naive code crash reading arr[0] while the guarded version exits safely!',
+      },
+      {
+        target: 'viz-stage',
+        mood: 'thinking',
+        simoAction: { type: 'test_case', value: 'unsorted' },
+        titleAr: 'خرق شرط الترتيب!',
+        titleEn: 'Broken Precondition!',
+        textAr: 'هنا يظهر الفرق بين البحث الخطي والبحث الثنائي — الترتيب شرط مسبق حاسم!',
+        textEn: 'This previews Linear vs Binary Search — honoring sorted preconditions is critical!',
+      },
+      {
+        target: 'controls',
+        mood: 'verified',
+        isTryStep: true,
+        titleAr: 'اختبر بقية الحالات وأجب!',
+        titleEn: 'Test More Cases & Check!',
+        textAr: 'انقر على حالة إضافية على الأقل لمقارنة النسختين، ثم أجب عن السؤال الختامي.',
+        textEn: 'Test one more case, then complete the final Quick Check!',
+      },
+    ],
+  },
+];

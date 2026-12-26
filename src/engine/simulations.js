@@ -100,6 +100,8 @@ export const CPU_DEFAULT_PROCESSES = [
   { id: 'P3', burst: 2 },
 ];
 
+export const MAX_WORKSTATION_ARRAY_LEN = 100000;
+
 export function parseNumberList(raw) {
   if (typeof raw !== 'string') return { ok: false, values: [], errorAr: 'أدخل أرقاماً مفصولة بفاصلة.', errorEn: 'Enter comma-separated numbers.' };
   const parts = raw
@@ -114,12 +116,12 @@ export function parseNumberList(raw) {
       errorEn: 'Input list cannot be empty; provide at least one number.',
     };
   }
-  if (parts.length > 30) {
+  if (parts.length > MAX_WORKSTATION_ARRAY_LEN) {
     return {
       ok: false,
       values: [],
-      errorAr: 'الحد الأقصى للمحاكاة هو 30 عنصراً.',
-      errorEn: 'Maximum 30 elements supported in the visual stage.',
+      errorAr: `الحد الأقصى للمحاكاة هو ${MAX_WORKSTATION_ARRAY_LEN.toLocaleString()} عنصر.`,
+      errorEn: `Maximum ${MAX_WORKSTATION_ARRAY_LEN.toLocaleString()} elements supported.`,
     };
   }
   const nums = [];
@@ -238,8 +240,123 @@ export function generateQueueSteps(initial = [12, 25], ops = null) {
   return steps;
 }
 
+export function isArraySortedAsc(arr) {
+  if (!Array.isArray(arr) || arr.length <= 1) return true;
+  for (let i = 0; i < arr.length - 1; i += 1) {
+    if (arr[i] > arr[i + 1]) return false;
+  }
+  return true;
+}
+
+export function generateRandomIntArray(length = 10, { sorted = false } = {}) {
+  const n = Math.max(2, Math.min(MAX_WORKSTATION_ARRAY_LEN, Math.round(Number(length) || 10)));
+  const result = new Array(n);
+  let cur = Math.floor(Math.random() * 4) + 1;
+  for (let i = 0; i < n; i += 1) {
+    result[i] = cur;
+    cur += Math.floor(Math.random() * 5) + 1;
+  }
+  if (!sorted) {
+    for (let i = n - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = result[i];
+      result[i] = result[j];
+      result[j] = tmp;
+    }
+  }
+  return result;
+}
+
+export function generateLinearSearchSteps(rawArray, target) {
+  const arr = Array.isArray(rawArray) ? rawArray : [];
+  if (arr.length === 0) {
+    return {
+      array: arr,
+      foundIndex: -1,
+      totalSteps: 0,
+      totalComparisons: 0,
+      getStep: () => null,
+      steps: [],
+    };
+  }
+
+  let foundIndex = -1;
+  for (let i = 0; i < arr.length; i += 1) {
+    if (arr[i] === target) {
+      foundIndex = i;
+      break;
+    }
+  }
+
+  const totalSteps = foundIndex >= 0 ? foundIndex + 1 : arr.length + 1;
+  const totalComparisons = foundIndex >= 0 ? foundIndex + 1 : arr.length;
+
+  const getStep = (stepNum) => {
+    if (stepNum < 1 || stepNum > totalSteps) return null;
+    const idx = stepNum - 1;
+    if (foundIndex >= 0 && idx === foundIndex) {
+      const val = arr[idx];
+      return {
+        step: stepNum,
+        kind: 'linear-search',
+        op: 'found',
+        array: arr,
+        target,
+        index: idx,
+        foundIndex: idx,
+        explanationAr: `arr[${idx}] = ${val} يطابق الهدف ${target}! توقّف مبكر بعد ${stepNum.toLocaleString()} مقارنة.`,
+        explanationEn: `arr[${idx}] = ${val} matches target ${target}! Early exit after ${stepNum.toLocaleString()} comparisons.`,
+        metrics: { steps: stepNum, comparisons: stepNum },
+      };
+    }
+    if (idx >= arr.length) {
+      return {
+        step: stepNum,
+        kind: 'linear-search',
+        op: 'not-found',
+        array: arr,
+        target,
+        index: arr.length,
+        foundIndex: -1,
+        explanationAr: `انتهى الفحص التسلسلي لكل العناصر (${totalComparisons.toLocaleString()} مقارنة) ولم يُعثر على ${target} (النتيجة -1).`,
+        explanationEn: `Scanned all ${totalComparisons.toLocaleString()} elements without finding ${target} (returned -1).`,
+        metrics: { steps: stepNum, comparisons: totalComparisons },
+      };
+    }
+    const val = arr[idx];
+    return {
+      step: stepNum,
+      kind: 'linear-search',
+      op: 'check',
+      array: arr,
+      target,
+      index: idx,
+      foundIndex: null,
+      explanationAr: `arr[${idx}] = ${val} لا يساوي الهدف ${target} — ننتقل للفهرس [${idx + 1}].`,
+      explanationEn: `arr[${idx}] = ${val} != ${target} — advance to index [${idx + 1}].`,
+      metrics: { steps: stepNum, comparisons: stepNum },
+    };
+  };
+
+  // Materialize .steps only for small arrays so legacy callers stay safe without blowing RAM
+  const steps =
+    totalSteps <= 200
+      ? Array.from({ length: totalSteps }, (_, i) => getStep(i + 1))
+      : [];
+
+  return {
+    array: arr,
+    foundIndex,
+    totalSteps,
+    totalComparisons,
+    getStep,
+    steps,
+  };
+}
+
 export function generateBinarySearchSteps(rawArray, target) {
-  const arr = [...rawArray].sort((a, b) => a - b);
+  const wasAlreadySorted = isArraySortedAsc(rawArray);
+  const arr = wasAlreadySorted ? rawArray : [...rawArray].sort((a, b) => a - b);
   let low = 0;
   let high = arr.length - 1;
   let comparisons = 0;
@@ -255,7 +372,7 @@ export function generateBinarySearchSteps(rawArray, target) {
         step: steps.length + 1,
         kind: 'binary-search',
         op: 'found',
-        array: [...arr],
+        array: arr,
         target,
         low,
         mid,
@@ -265,7 +382,15 @@ export function generateBinarySearchSteps(rawArray, target) {
         explanationEn: `Middle element arr[${mid}] = ${val} matches target ${target}. Found in ${comparisons} comparisons.`,
         metrics: { steps: steps.length + 1, comparisons, activeRange: high - low + 1 },
       });
-      return { sortedArray: arr, steps, foundIndex: mid };
+      return {
+        sortedArray: arr,
+        steps,
+        foundIndex: mid,
+        wasAlreadySorted,
+        totalSteps: steps.length,
+        totalComparisons: comparisons,
+        getStep: (s) => (s > 0 && s <= steps.length ? steps[s - 1] : null),
+      };
     }
 
     if (val < target) {
@@ -273,7 +398,7 @@ export function generateBinarySearchSteps(rawArray, target) {
         step: steps.length + 1,
         kind: 'binary-search',
         op: 'go-right',
-        array: [...arr],
+        array: arr,
         target,
         low,
         mid,
@@ -289,7 +414,7 @@ export function generateBinarySearchSteps(rawArray, target) {
         step: steps.length + 1,
         kind: 'binary-search',
         op: 'go-left',
-        array: [...arr],
+        array: arr,
         target,
         low,
         mid,
@@ -307,7 +432,7 @@ export function generateBinarySearchSteps(rawArray, target) {
     step: steps.length + 1,
     kind: 'binary-search',
     op: 'not-found',
-    array: [...arr],
+    array: arr,
     target,
     low,
     mid: -1,
@@ -318,7 +443,15 @@ export function generateBinarySearchSteps(rawArray, target) {
     metrics: { steps: steps.length + 1, comparisons, activeRange: 0 },
   });
 
-  return { sortedArray: arr, steps, foundIndex: -1 };
+  return {
+    sortedArray: arr,
+    steps,
+    foundIndex: -1,
+    wasAlreadySorted,
+    totalSteps: steps.length,
+    totalComparisons: comparisons,
+    getStep: (s) => (s > 0 && s <= steps.length ? steps[s - 1] : null),
+  };
 }
 
 export function generateBubbleSortSteps(rawArray) {

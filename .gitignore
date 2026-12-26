@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 public/pyodide
+.simular-dev-data/
+.env
+.env.*
+!.env.example
 *.local
 
 # Editor directories and files

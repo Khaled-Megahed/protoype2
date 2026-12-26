@@ -21,12 +21,22 @@
   /* Ink */
   --ink-primary: #162127;
   --ink-secondary: #47545c;
-  --ink-muted: #6e7a82;
+  --ink-muted: #5e6b73;
 
   /* Hairlines & Borders */
   --border-subtle: #e8dfd1;
   --border-default: #d7cbb8;
   --border-strong: #b4a48d;
+
+  /* Custom Branded Scrollbars */
+  --scrollbar-size: 10px;
+  --scrollbar-size-nested: 9px;
+  --scrollbar-track: #f3ede3;
+  --scrollbar-track-nested: transparent;
+  --scrollbar-thumb: rgba(15, 82, 87, 0.3);
+  --scrollbar-thumb-hover: rgba(15, 82, 87, 0.54);
+  --scrollbar-thumb-active: rgba(11, 63, 67, 0.78);
+  --scrollbar-corner: transparent;
 
   /* Primary Brand: Deep Nile Teal */
   --brand-primary: #0f5257;
@@ -76,7 +86,11 @@
 
   /* Subtle Tactile Elevation */
   --shadow-keycap: inset 0 -1px 0 rgba(22, 33, 39, 0.1);
-  --shadow-card: 0 1px 2px rgba(22, 33, 39, 0.03);
+  --shadow-pill: 0 1px 2px rgba(22, 33, 39, 0.06);
+  --shadow-card: 0 1px 2px rgba(22, 33, 39, 0.04),
+    0 6px 18px -10px rgba(22, 33, 39, 0.09);
+  --shadow-card-hover: 0 4px 10px -2px rgba(15, 82, 87, 0.08),
+    0 14px 28px -12px rgba(22, 33, 39, 0.14);
   --shadow-overlay: 0 18px 44px -14px rgba(22, 33, 39, 0.22),
     0 0 0 1px var(--border-default);
 
@@ -87,8 +101,8 @@
     'IBM Plex Sans Arabic', system-ui, sans-serif;
   --font-display: 'Space Grotesk', 'Thmanyah Serif Display', 'Readex Pro',
     system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas,
-    monospace;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Sans Arabic', 'Thmanyah Sans',
+    ui-monospace, 'Cascadia Code', Consolas, monospace;
 
   /* Radii */
   --radius-xs: 4px;
@@ -96,6 +110,17 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-pill: 999px;
+
+  /* Centralized Z-Index Layer Scale */
+  --z-sticky: 40;
+  --z-guide-ring: 55;
+  --z-guide-card: 56;
+  --z-dock: 58;
+  --z-chat-window: 72;
+  --z-fab: 74;
+  --z-popover: 85;
+  --z-drawer: 90;
+  --z-loader: 100;
 }
 
 /* Warm Obsidian & Burnished Brass Dark Mode ("حِبر المخطوط") */
@@ -113,11 +138,19 @@
 
   --ink-primary: #f4efe6;
   --ink-secondary: #beb6aa;
-  --ink-muted: #8f8679;
+  --ink-muted: #a19789;
 
   --border-subtle: #322c26;
   --border-default: #423a32;
   --border-strong: #5c5246;
+
+  /* Custom Branded Scrollbars */
+  --scrollbar-track: #181512;
+  --scrollbar-track-nested: transparent;
+  --scrollbar-thumb: rgba(217, 155, 60, 0.32);
+  --scrollbar-thumb-hover: rgba(217, 155, 60, 0.56);
+  --scrollbar-thumb-active: rgba(228, 174, 88, 0.8);
+  --scrollbar-corner: transparent;
 
   --brand-primary: #3aa69e;
   --brand-primary-hover: #4dbab2;
@@ -163,7 +196,11 @@
   --state-error-border: rgba(229, 107, 120, 0.36);
 
   --shadow-keycap: inset 0 -1px 0 rgba(0, 0, 0, 0.38);
-  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.28);
+  --shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.3),
+    0 10px 24px -14px rgba(0, 0, 0, 0.48);
+  --shadow-card-hover: 0 6px 14px rgba(0, 0, 0, 0.42),
+    0 16px 32px -12px rgba(0, 0, 0, 0.62);
   --shadow-overlay: 0 24px 50px -12px rgba(0, 0, 0, 0.72),
     0 0 0 1px var(--border-default);
 }
@@ -190,11 +227,38 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html[lang='ar'] body {
+  line-height: 1.72;
+}
+
 h1,
 h2,
 h3 {
   font-family: var(--font-ar-display);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
+}
+
+html[lang='en'] h1,
+html[lang='en'] h2,
+html[lang='en'] h3 {
+  letter-spacing: -0.015em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
 
 button,
@@ -237,19 +301,78 @@ kbd,
   background-size: 28px 28px;
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Branded Dual-Engine Scrollbars (Chromium/Safari WebKit + Firefox fallback) */
+*::-webkit-scrollbar {
+  width: var(--scrollbar-size-nested);
+  height: var(--scrollbar-size-nested);
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track-nested);
 }
-::-webkit-scrollbar-thumb {
-  background: var(--border-default);
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border: 2px solid transparent;
+  background-clip: padding-box;
   border-radius: var(--radius-pill);
+  min-height: 32px;
+  min-width: 32px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--border-strong);
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+*::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
+}
+*::-webkit-scrollbar-corner {
+  background: var(--scrollbar-corner);
+}
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+:root::-webkit-scrollbar,
+html::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+:root::-webkit-scrollbar-track,
+html::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+:root::-webkit-scrollbar-thumb,
+html::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: var(--radius-pill);
+  min-height: 40px;
+}
+:root::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+:root::-webkit-scrollbar-thumb:active,
+html::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
+}
+:root::-webkit-scrollbar-corner,
+html::-webkit-scrollbar-corner {
+  background: var(--scrollbar-corner);
+}
+
+/* Guard standard properties so Chromium 121+ keeps branded ::-webkit-scrollbar styling */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track-nested);
+  }
 }
 
 @keyframes spin {

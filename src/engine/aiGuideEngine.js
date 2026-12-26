@@ -1,145 +1,682 @@
 /**
- * Grounded AI Guide Engine (Client-side Pedagogical Responder for Prototype)
- * Rules determine correctness; the guide only explains deterministic simulation states
- * and diagnosed mistake codes without leaking unattempted full solutions.
+ * Grounded AI Guide Engine (Knowledge-Base RAG + Live Simulator State + Gemini Hook)
+ * Rules determine correctness; Simo retrieves grounded academic CS explanations from
+ * SIMO_KNOWLEDGE_BASE (and enriches with Gemini when an API key is configured).
  */
 
+import {
+  callGeminiWithRag,
+  checkGeminiAvailability,
+  getConfiguredGeminiKey,
+} from './geminiClient.js';
+import {
+  buildRagContextPrompt,
+  getSuggestedChunksForContext,
+  normalizeText,
+  retrieveKnowledgeChunks,
+  tokenize,
+} from './simoKnowledgeRetriever.js';
+import { getActiveVizCapabilities } from './simoVizBus.js';
+import {
+  buildChatVisualPlan,
+  parseSimoDemoBlock,
+  shouldAutoLaunchDemo,
+} from './simoDemoPlanner.js';
+
+function enrichQuestionWithPageContext(question, subLessonTitle, pageSnapshot, lessonResources) {
+  const qTokens = tokenize(question);
+  if (qTokens.length >= 3) return question;
+  const pageHint = [
+    subLessonTitle || '',
+    lessonResources?.title || '',
+    lessonResources?.summary || '',
+    pageSnapshot?.headings?.slice(0, 3).join(' ') || '',
+  ]
+    .join(' ')
+    .trim();
+  return pageHint ? `${question} ${pageHint}` : question;
+}
+
+export function buildProgressSummary(pageState, lang) {
+  const isAr = lang === 'ar';
+  const tracks = pageState?.tracksSummary || null;
+  const predTotal = Number(pageState?.predictionsTotal || 0);
+  const predCorrect = Number(pageState?.predictionsCorrect || 0);
+  const accuracy = predTotal > 0 ? Math.round((predCorrect / predTotal) * 100) : null;
+  const hints = Number(pageState?.hintCount || 0);
+  const practice = pageState?.practiceSummary || null;
+  const mistakeSummary = pageState?.mistakeSummary || null;
+  const rawMistakes = Array.isArray(pageState?.diagnosedMistakes) ? pageState.diagnosedMistakes : [];
+
+  const trackEntries = tracks
+    ? [
+        { ar: 'مقدمة هياكل البيانات', en: 'DS Intro', stats: tracks.dsIntro },
+        { ar: 'المكدس (Stack)', en: 'Stack', stats: tracks.stack },
+        { ar: 'الطابور (Queue)', en: 'Queue', stats: tracks.queue },
+        { ar: 'مقدمة الخوارزميات', en: 'Algo Intro', stats: tracks.algoIntro },
+        { ar: 'البحث الخطي', en: 'Linear Search', stats: tracks.linearSearch },
+        { ar: 'البحث الثنائي', en: 'Binary Search', stats: tracks.binarySearch },
+      ].filter((t) => t.stats && t.stats.total > 0)
+    : [];
+
+  if (isAr) {
+    const lines = [];
+    if (tracks) {
+      const overallPct =
+        tracks.totalLessons > 0
+          ? Math.round((tracks.totalCompleted / tracks.totalLessons) * 100)
+          : 0;
+      lines.push(
+        `تقدّمك الإجمالي عبر جميع المسارات: **${tracks.totalCompleted} / ${tracks.totalLessons}** درس مكتمل (${overallPct}%).`
+      );
+      const started = trackEntries.filter((t) => t.stats.completed > 0);
+      if (started.length > 0) {
+        lines.push(
+          'تفصيل المسارات النشطة: ' +
+            started.map((t) => `${t.ar} (${t.stats.completed}/${t.stats.total})`).join('، ') +
+            '.'
+        );
+      }
+      if (tracks.cpuVisited) {
+        lines.push('نظم التشغيل (CPU Scheduling): تمت زيارة المحاكي.');
+      }
+    } else {
+      const total = pageState?.totalStackLessons || 15;
+      const completed = Number(pageState?.completedStagesCount || 0);
+      const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+      lines.push(`تقدّمك الحالي في مسار المكدس (Stack): **${completed} / ${total}** درس مكتمل (${pct}%).`);
+    }
+
+    lines.push(
+      accuracy !== null
+        ? `دقّة نقاط التحقق: **${accuracy}%** (${predCorrect} من ${predTotal}).`
+        : 'لم تجب عن أسئلة التحقق بعد — أجب عن الأسئلة داخل الدروس لقياس دقّتك.'
+    );
+
+    if (practice && practice.totalAnswered > 0) {
+      lines.push(
+        `التدريب العشوائي: **${practice.accuracyPct}%** (${practice.totalCorrect}/${practice.totalAnswered} عبر ${practice.sessionsCount} جلسة).`
+      );
+      if (practice.totalConceptsCount > 0) {
+        lines.push(
+          `إتقان المفاهيم (أدلة مستقلة): **${practice.masteredConceptsCount || 0} / ${practice.totalConceptsCount}** مفاهيم.`
+        );
+      }
+    }
+
+    lines.push(`عدد التلميحات المستخدمة: **${hints}**.`);
+
+    if (mistakeSummary && (mistakeSummary.unresolvedCount > 0 || mistakeSummary.resolvedCount > 0)) {
+      lines.push(
+        `حالة الأخطاء: **${mistakeSummary.unresolvedCount}** نشط/يتحسن • **${mistakeSummary.resolvedCount}** تم تجاوزه.`
+      );
+      const topList = mistakeSummary.topRecurring || mistakeSummary.topActive || [];
+      if (topList.length > 0) {
+        const top = topList[0];
+        lines.push(
+          `أبرز نقطة تحتاج مراجعة: **${top.title || top.code}** (تكرّر ${top.count || 1}×).`
+        );
+      }
+    } else if (rawMistakes.length > 0) {
+      const top = rawMistakes[0];
+      lines.push(`آخر خطأ تم رصده: **${top.title || top.code}**${top.detail ? ` — ${top.detail}` : ''}.`);
+    } else {
+      lines.push('لا توجد أخطاء مرصودة حالياً — أداء رائع!');
+    }
+    return lines.join('\n');
+  }
+
+  const lines = [];
+  if (tracks) {
+    const overallPct =
+      tracks.totalLessons > 0
+        ? Math.round((tracks.totalCompleted / tracks.totalLessons) * 100)
+        : 0;
+    lines.push(
+      `Overall progress across all tracks: **${tracks.totalCompleted} / ${tracks.totalLessons}** lessons completed (${overallPct}%).`
+    );
+    const started = trackEntries.filter((t) => t.stats.completed > 0);
+    if (started.length > 0) {
+      lines.push(
+        'Active tracks: ' +
+          started.map((t) => `${t.en} (${t.stats.completed}/${t.stats.total})`).join(', ') +
+          '.'
+      );
+    }
+    if (tracks.cpuVisited) {
+      lines.push('Operating Systems (CPU Scheduling): lab visited.');
+    }
+  } else {
+    const total = pageState?.totalStackLessons || 15;
+    const completed = Number(pageState?.completedStagesCount || 0);
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    lines.push(`Current Stack track progress: **${completed} / ${total}** lessons completed (${pct}%).`);
+  }
+
+  lines.push(
+    accuracy !== null
+      ? `Checkpoint accuracy: **${accuracy}%** (${predCorrect} of ${predTotal}).`
+      : 'No checkpoint questions answered yet — try the in-lesson quick checks to measure your accuracy.'
+  );
+
+  if (practice && practice.totalAnswered > 0) {
+    lines.push(
+      `Practice mode: **${practice.accuracyPct}%** (${practice.totalCorrect}/${practice.totalAnswered} across ${practice.sessionsCount} session(s)).`
+    );
+    if (practice.totalConceptsCount > 0) {
+      lines.push(
+        `Concept mastery (distinct evidence): **${practice.masteredConceptsCount || 0} / ${practice.totalConceptsCount}** concepts.`
+      );
+    }
+  }
+
+  lines.push(`Hints used: **${hints}**.`);
+
+  if (mistakeSummary && (mistakeSummary.unresolvedCount > 0 || mistakeSummary.resolvedCount > 0)) {
+    lines.push(
+      `Misconceptions: **${mistakeSummary.unresolvedCount}** active/improving • **${mistakeSummary.resolvedCount}** resolved.`
+    );
+    const topList = mistakeSummary.topRecurring || mistakeSummary.topActive || [];
+    if (topList.length > 0) {
+      const top = topList[0];
+      lines.push(
+        `Top recurring difficulty: **${top.title || top.code}** (${top.count || 1}×).`
+      );
+    }
+  } else if (rawMistakes.length > 0) {
+    const top = rawMistakes[0];
+    lines.push(`Most recent diagnosed mistake: **${top.title || top.code}**${top.detail ? ` — ${top.detail}` : ''}.`);
+  } else {
+    lines.push('No diagnosed mistakes recorded yet — great work!');
+  }
+  return lines.join('\n');
+}
+
+function buildCurrentPageHelp({ activeView, lessonResources, pageState, pageSnapshot, lang }) {
+  const isAr = lang === 'ar';
+
+  if (lessonResources?.explanation || lessonResources?.summary) {
+    const lines = [];
+    if (lessonResources.title) {
+      lines.push(`**${lessonResources.title}**`);
+    }
+    if (lessonResources.explanation) {
+      lines.push(lessonResources.explanation);
+    } else if (lessonResources.summary) {
+      lines.push(lessonResources.summary);
+    }
+    if (lessonResources.tryGoal) {
+      lines.push(
+        isAr
+          ? `المطلوب منك الآن: ${lessonResources.tryGoal}`
+          : `What to do now: ${lessonResources.tryGoal}`
+      );
+    }
+    if (lessonResources.needsCheckpoint && !lessonResources.checkpointPassed) {
+      lines.push(
+        isAr
+          ? 'بعد إكمال التجربة، أجب عن سؤال التحقق السريع لتتمكن من الانتقال للدرس التالي.'
+          : 'After finishing the task, pass the Quick Check to unlock the next lesson.'
+      );
+    }
+    return {
+      text: lines.join('\n\n'),
+      memoryNote: lessonResources.keyPoint || null,
+      followUps: isAr
+        ? ['اشرح لي مثالاً بسيطاً', 'ما الخطأ الشائع هنا؟']
+        : ['Give me a simple example', 'What is a common mistake here?'],
+    };
+  }
+
+  const effectiveView = pageState?.view || activeView;
+  if (effectiveView === 'progress') {
+    return {
+      text: buildProgressSummary(pageState, lang),
+      memoryNote: isAr
+        ? 'نصيحة: راجع الدروس التي واجهت فيها أخطاء ثم أعد الإجابة عن أسئلة التحقق داخل الدرس.'
+        : 'Tip: revisit any lesson tied to a diagnosed mistake and retry its in-lesson quick check.',
+      followUps: isAr
+        ? ['كيف أبدأ من جديد؟', 'اشرح لي المكدس بمثال بسيط']
+        : ['Where should I start next?', 'Explain Stack simply'],
+    };
+  }
+
+  if (effectiveView === 'lesson-roadmap' || lessonResources?.roadmapSummary) {
+    const summary = lessonResources?.roadmapSummary || '';
+    return {
+      text: isAr
+        ? `أنت الآن في خريطة دروس المكدس (Stack — 15 درساً متدرجاً).${summary ? `\n\n${summary}` : ''}\n\nاختر أي درس لفتحه، وسأرافقك خطوة بخطوة بجانب المحاكي أو محرر الكود.`
+        : `You are on the Stack lessons roadmap (15 progressive lessons).${summary ? `\n\n${summary}` : ''}\n\nSelect any lesson to open it, and I will guide you step by step beside the visualizer or code editor.`,
+      memoryNote: isAr
+        ? 'بمجرد بدء درس معين لن تتمكن من تخطّيه إلا بعد إكماله، أو الخروج إلى «جميع الدروس».'
+        : 'Once inside a lesson, finish it to unlock Next — or exit to All Lessons anytime.',
+      followUps: isAr
+        ? ['اشرح لي المكدس بمثال بسيط', 'لخّص تقدّمي الحالي']
+        : ['Explain Stack simply', 'Summarize my current progress'],
+    };
+  }
+
+  if (effectiveView === 'free-workspace') {
+    const comp = pageState?.component || 'stack';
+    return {
+      text: isAr
+        ? `أنت الآن في المساحة الحرة وتجرّب **${comp}**. هنا لديك حرية كاملة لتعديل القيم والسرعة وتجربة أي حالة، ويمكنك حفظ تجربتك للعودة لها لاحقاً.`
+        : `You are in the Free Workspace testing **${comp}**. Experiment freely with values and speed, and save traces to revisit later.`,
+      memoryNote: null,
+      followUps: isAr
+        ? ['اشرح لي آخر خطوة', 'ما الفرق بين Stack و Queue؟']
+        : ['Explain the latest step', 'Stack vs Queue?'],
+    };
+  }
+
+  const headingsLine = pageSnapshot?.headings?.slice(0, 3).join(' • ') || '';
+  return {
+    text: isAr
+      ? `أنت تتصفح الآن: **${headingsLine || 'منصة سيميولار'}**.\n\nيمكنك البدء بمسار المكدس التفاعلي (15 درساً من الفكرة إلى الذاكرة ثم كتابة كود Python)، أو استكشاف البحث الثنائي وجدولة المعالج، أو التجربة بحرية في المساحة الحرة.`
+      : `You are currently viewing: **${headingsLine || 'SIMULAR'}**.\n\nStart with the 15-lesson Stack track (concept → RAM → Python code), explore Binary Search or CPU Scheduling, or experiment freely in the Free Workspace.`,
+    memoryNote: isAr
+      ? 'اسألني عن أي مفهوم أو خطأ في أي صفحة وسأساعدك فوراً.'
+      : 'Ask me about any concept or error on any page and I will help right away.',
+    followUps: isAr
+      ? ['اشرح لي المكدس بمثال بسيط', 'لخّص تقدّمي الحالي']
+      : ['Explain Stack simply', 'Summarize my current progress'],
+  };
+}
+
 export function generateGroundedAiReply({
+  activeView = null,
   lessonId = 'stack',
+  subLessonTitle = null,
   workspaceComponent = null,
   stage = 1,
   currentEvent = null,
   lastDiagnostics = [],
+  pageState = null,
+  pageSnapshot = null,
+  lessonResources = null,
   question = '',
   lang = 'ar',
 }) {
-  const q = (question || '').toLowerCase().trim();
   const isAr = lang === 'ar';
+  const normQ = normalizeText(question);
 
-  if (lastDiagnostics.length > 0 && (q.includes('خطأ') || q.includes('error') || q.includes('why') || q.includes('لماذا') || !q)) {
+  // 1. Live Rule-Engine Diagnostic Questions (Balanced Brackets / IDE Errors)
+  const asksDebugOrDiag =
+    lastDiagnostics.length > 0 &&
+    (!normQ || /خطا|فشل|اختبار|تحدي|error|fail|debug|why|لماذا|تتبع/.test(normQ));
+
+  if (asksDebugOrDiag) {
     const first = lastDiagnostics[0];
+    const { hits } = retrieveKnowledgeChunks(
+      `${first.code || ''} ${first.detailAr || ''} ${question}`,
+      { lessonId, workspaceComponent, topK: 1 }
+    );
+    const kb = hits[0]?.chunk || null;
+    const kbText = kb ? `\n\n${isAr ? kb.summaryAr : kb.summaryEn}` : '';
+
     return {
+      mode: 'kb',
       sourceTag: isAr
-        ? `مبني على رمز الخطأ: ${first.code}`
-        : `Grounded in mistake code: ${first.code}`,
-      text: isAr
-        ? `رصد محرك القواعد الخطأ (${first.titleAr || first.title || first.code}): ${first.detailAr || first.detail || ''} جرّب تتبّع الخطوة الفاشلة في شريط الزمن لترى حالة البنية قبل هذا السطر مباشرة.`
-        : `The rule engine classified (${first.code}): ${first.detailAr || first.detail || ''} Inspect the failing trace on the timeline to examine the exact snapshot before that line.`,
+        ? `قاعدة المعرفة + القواعد • ${first.code}`
+        : `KB + Rule Engine • ${first.code}`,
+      text:
+        (isAr
+          ? `رصد محرك القواعد (${first.titleAr || first.title || first.code}): ${first.detailAr || first.detail || ''}`
+          : `Rule engine classified (${first.code}): ${first.detailAr || first.detail || ''}`) + kbText,
+      memoryNote: kb ? (isAr ? kb.memoryNoteAr : kb.memoryNoteEn) : null,
+      codeSnippet: null,
+      references: kb ? [kb.reference] : [],
+      followUps: kb
+        ? [isAr ? kb.followUpAr : kb.followUpEn].filter(Boolean)
+        : [],
     };
   }
 
-  // Handle Workspace-specific interactive questions
-  if (workspaceComponent === 'queue' || q.includes('queue') || q.includes('طابور') || q.includes('enqueue') || q.includes('dequeue') || q.includes('fifo')) {
-    const qPreview = Array.isArray(currentEvent?.queue) ? `[${currentEvent.queue.join(', ')}]` : null;
-    if (currentEvent?.error) {
-      return {
-        sourceTag: isAr ? 'مساعد سيمو • Queue Underflow' : 'Simo Helper • Queue Underflow',
-        text: isAr
-          ? 'حاولت تنفيذ dequeue() أو front() على طابور (Queue) فارغ []. في FIFO يجب التأكد بـ is_empty() قبل السحب من الأمام (Front).'
-          : 'You called dequeue() or front() on an empty Queue []. Always guard with is_empty() before removing from Front.',
-      };
+  // 2. Live Execution Step Snapshot ("explain latest step")
+  const asksLatestStep =
+    Boolean(currentEvent) &&
+    /اخر خطوه|الخطوه الحاليه|هذه الخطوه|ماذا حدث|latest step|last step|current step|this step|what happened/.test(
+      normQ
+    );
+
+  if (asksLatestStep) {
+    const snapshotText = describeLiveSnapshot(currentEvent, lang);
+    const opSeed = currentEvent.error
+      ? `${currentEvent.op || 'pop'} underflow`
+      : currentEvent.op || 'stack lifo';
+    const { hits } = retrieveKnowledgeChunks(opSeed, {
+      lessonId,
+      workspaceComponent,
+      topK: 1,
+    });
+    const kb = hits[0]?.chunk || null;
+
+    return {
+      mode: 'kb',
+      sourceTag: isAr
+        ? `المحرك الحي + ${kb ? kb.reference : 'لقطة التنفيذ'}`
+        : `Live Engine + ${kb ? kb.reference : 'Snapshot'}`,
+      text: `${snapshotText}${kb ? `\n\n${isAr ? kb.summaryAr : kb.summaryEn}` : ''}`,
+      memoryNote: kb ? (isAr ? kb.memoryNoteAr : kb.memoryNoteEn) : null,
+      codeSnippet: null,
+      references: kb ? [kb.reference] : [],
+      followUps: kb
+        ? [isAr ? kb.followUpAr : kb.followUpEn].filter(Boolean)
+        : [],
+    };
+  }
+
+  // 3. Live Progress & Mistakes Summary
+  const asksProgress =
+    /تقدمي|مستواي|اخطائي|درجاتي|احصائيات|دقه|كم درس|my progress|progress|score|mistake|stats|how am i doing/.test(
+      normQ
+    );
+
+  if (asksProgress && pageState) {
+    return {
+      mode: 'page-context',
+      sourceTag: isAr ? 'سياق الصفحة' : 'Page Context',
+      text: buildProgressSummary(pageState, lang),
+      memoryNote: isAr
+        ? 'يمكنك الضغط على «استكشف الدروس» لاستكمال أي درس غير مكتمل.'
+        : 'Open Explore Lessons to continue any unfinished lesson.',
+      codeSnippet: null,
+      references: [],
+      followUps: isAr
+        ? ['ماذا أفعل هنا؟', 'اشرح لي المكدس بمثال بسيط']
+        : ['What should I do here?', 'Explain Stack simply'],
+    };
+  }
+
+  // 4. Current-Page / Current-Lesson / "What do I do here?"
+  const asksPageHelp =
+    /هذه الصفحه|هذا الدرس|الدرس ده|الصفحه دي|هنا|المطلوب|ماذا افعل|اعمل ايه|اشرح لي ده|اشرح الصفحه|اشرح الدرس|من اين ابدا|كيف ابدا|this page|this lesson|what should i do|what do i do|where do i start|explain this|help me here/.test(
+      normQ
+    );
+
+  if (asksPageHelp) {
+    const pageHelp = buildCurrentPageHelp({
+      activeView,
+      lessonResources,
+      pageState,
+      pageSnapshot,
+      lang,
+    });
+    return {
+      mode: 'page-context',
+      sourceTag: isAr ? 'سياق الصفحة' : 'Page Context',
+      text: pageHelp.text,
+      memoryNote: pageHelp.memoryNote,
+      codeSnippet: null,
+      references: [],
+      followUps: pageHelp.followUps,
+    };
+  }
+
+  // 5. Knowledge-Base Retrieval (RAG)
+  const effectiveQuery = enrichQuestionWithPageContext(
+    question,
+    subLessonTitle,
+    pageSnapshot,
+    lessonResources
+  );
+  const { hits, confidence } = retrieveKnowledgeChunks(effectiveQuery, {
+    lessonId,
+    workspaceComponent,
+    topK: 3,
+  });
+
+  if (hits.length > 0 && confidence !== 'low') {
+    const primary = hits[0].chunk;
+    const secondary = hits[1]?.chunk || null;
+    const isComparison = /فرق|مقارن|مقابل|ايهما|vs|versus|compare|differ/.test(normQ);
+
+    let answerText = isAr ? primary.summaryAr : primary.summaryEn;
+
+    if (
+      isComparison &&
+      secondary &&
+      secondary.id !== primary.id &&
+      hits[1].score >= hits[0].score * 0.48
+    ) {
+      answerText += `\n\n• ${isAr ? secondary.titleAr : secondary.titleEn}: ${
+        isAr ? secondary.summaryAr : secondary.summaryEn
+      }`;
     }
-    if (q.includes('front') || q.includes('dequeue') || q.includes('difference') || q.includes('فرق')) {
-      return {
-        sourceTag: isAr ? 'مقارنة Queue (FIFO)' : 'Queue (FIFO) Rule',
-        text: isAr
-          ? 'في الطابور (Queue): الإضافة بـ enqueue() تدخل دائماً من النهاية (Rear)، بينما الحذف بـ dequeue() يخرج من المقدمة (Front) — أي أول من يدخل أول من يخرج (FIFO). دالة front() تقرأ العنصر الأول فقط دون حذفه.'
-          : 'In a Queue: enqueue() adds at Rear and dequeue() removes from Front (First-In, First-Out). front() reads the first item without removing it.',
-      };
-    }
+
+    const references = [
+      ...new Set(
+        [primary.reference, isComparison && secondary ? secondary.reference : null].filter(Boolean)
+      ),
+    ];
+
+    const hideCodeForSpoiler =
+      stage === 4 && primary.id === 'stack-balanced-brackets';
+
+    const followUps = [
+      ...new Set(
+        hits
+          .slice(0, 2)
+          .map((h) => (isAr ? h.chunk.followUpAr : h.chunk.followUpEn))
+          .filter(Boolean)
+      ),
+    ];
+
     return {
-      sourceTag: isAr ? 'مساعد سيمو • المساحة الحرة (Queue)' : 'Simo Helper • Free Space (Queue)',
-      text: isAr
-        ? `${qPreview ? `حالة الطابور الحالية هي ${qPreview}. ` : ''}العمليات الأساسية في Queue تعمل بتعقيد O(1): أضف عدة أرقام دفعة واحدة (مثل 10, 20, 30) ثم راقب خروج العنصر من Front عند dequeue(). (سيتم ربط نموذج الذكاء الاصطناعي الكامل لاحقاً للإجابة عن كل أسئلتك الحرة).`
-        : `${qPreview ? `Current Queue state is ${qPreview}. ` : ''}Core Queue operations run in O(1): enqueue items (even comma-separated like 10, 20, 30) and watch Front elements leave via dequeue(). (Full live AI will connect here later.)`,
+      mode: 'kb',
+      sourceTag: isAr
+        ? `قاعدة المعرفة • ${primary.reference}`
+        : `Knowledge Base • ${primary.reference}`,
+      text: answerText,
+      memoryNote: isAr ? primary.memoryNoteAr : primary.memoryNoteEn,
+      codeSnippet: hideCodeForSpoiler ? null : primary.codeSnippet || null,
+      references,
+      followUps,
     };
   }
 
-  if (workspaceComponent === 'cpu' || lessonId === 'cpu-scheduling' || q.includes('cpu') || q.includes('quantum') || q.includes('round robin') || q.includes('fcfs') || q.includes('جدولة')) {
-    return {
-      sourceTag: isAr ? 'مساعد سيمو • جدولة المعالج (OS)' : 'Simo Helper • CPU Scheduling',
-      text: isAr
-        ? 'في FCFS تحصل كل عملية على المعالج بالترتيب حتى تنهي Burst Time كاملاً. أما في Round Robin فتعمل كل عملية لمدة Time Quantum فقط، وإذا تبقى لها وقت تعود لنهاية Ready Queue. جرّب إضافة حتى 15 عملية وتغيير Quantum في المساحة الحرة لترى كيف يتغيّر الانتظار (Waiting Time)!'
-        : 'In FCFS each process holds the CPU until completion. In Round Robin, each gets one Time Quantum slice before rotating back to the Ready Queue if remaining burst > 0. Try adding up to 15 processes and tuning Quantum to observe Waiting Time changes!',
-    };
-  }
-
-  if (workspaceComponent === 'array' || lessonId === 'binary-search' || q.includes('binary') || q.includes('bubble') || q.includes('sort') || q.includes('بحث') || q.includes('ترتيب')) {
-    return {
-      sourceTag: isAr ? 'مساعد سيمو • المصفوفات والخوارزميات' : 'Simo Helper • Arrays & Algorithms',
-      text: isAr
-        ? 'في Binary Search (تعقيد O(log n)) نرتّب المصفوفة أولاً ثم نقارن arr[mid] بالهدف فنستبعد نصف العناصر في كل خطوة. أما في Bubble Sort (تعقيد O(n²)) فتتحرك القيم الكبيرة نحو النهاية عبر تبديل العناصر المتجاورة. يمكنك إدخال حتى 30 رقماً أو إبطاء السرعة إلى 0.25x.'
-        : 'Binary Search (O(log n)) requires a sorted array and discards half the search space each step. Bubble Sort (O(n²)) bubbles larger elements right through adjacent swaps. You can test up to 30 numbers and slow down playback to 0.25x.',
-    };
-  }
-
-  if (currentEvent && (currentEvent.kind === 'stack' || workspaceComponent === 'stack' || lessonId === 'stack')) {
-    const stackPreview = Array.isArray(currentEvent.stack)
-      ? `[${currentEvent.stack.join(', ')}]`
-      : '[]';
-    if (currentEvent.error) {
-      return {
-        sourceTag: isAr
-          ? `حالة المحرك • الخطوة ${currentEvent.step}`
-          : `Engine Snapshot • Step ${currentEvent.step}`,
-        text: isAr
-          ? `في الخطوة ${currentEvent.step} حاولت تنفيذ ${currentEvent.op}() بينما الـ Stack فارغ []. قاعدة LIFO تمنع الحذف أو القراءة عند الفراغ (Stack Underflow). افحص is_empty() أولاً!`
-          : `At step ${currentEvent.step}, ${currentEvent.op}() ran on an empty stack []. Always check is_empty() before pop() or peek() to prevent Stack Underflow.`,
-      };
-    }
-
-    if (currentEvent.op === 'push' || currentEvent.op === 'pop' || currentEvent.op === 'peek' || currentEvent.op === 'is_empty') {
-      return {
-        sourceTag: isAr
-          ? `حالة المحرك • الخطوة ${currentEvent.step}`
-          : `Engine Snapshot • Step ${currentEvent.step}`,
-        text: isAr
-          ? `في الخطوة ${currentEvent.step} نُفّذت ${currentEvent.op}(${currentEvent.value ?? ''})، وأصبح الـ Stack الآن ${stackPreview}. لاحظ أن أي حركة تدخل أو تخرج من القمة (Top) فقط دون لمس القاعدة.`
-          : `At step ${currentEvent.step}, ${currentEvent.op}() executed and Stack is now ${stackPreview}. Notice elements only enter and exit from Top.`,
-      };
-    }
-  }
-
-  if (q.includes('pop') || q.includes('peek') || q.includes('فرق')) {
-    return {
-      sourceTag: isAr ? 'توضيح سيمو • Stack' : 'Simo Clarification • Stack',
-      text: isAr
-        ? 'الفرق الأساسي: دالة pop() تحذف عنصر القمة (Top) وتُخرجه من الـ Stack، بينما peek() تنظر إلى قيمة القمة فقط دون حذفها.'
-        : 'pop() removes and returns the Top element, whereas peek() inspects Top without removing it.',
-    };
-  }
-
-  if (q.includes('underflow')) {
-    return {
-      sourceTag: isAr ? 'حماية الأخطاء • Stack Underflow' : 'Safety Rule • Stack Underflow',
-      text: isAr
-        ? 'يحدث Stack Underflow عندما نطلب pop() أو peek() والـ Stack فارغ []. لتجنّبه نتحقق دائماً باستخدام is_empty() قبل القراءة أو الحذف.'
-        : 'Stack Underflow happens when calling pop() or peek() on an empty stack []. Guard with is_empty() first.',
-    };
-  }
-
-  if (stage === 7 || q.includes('bracket') || q.includes('قوس')) {
-    return {
-      sourceTag: isAr ? 'تلميح موجّه (دون كشف الحل)' : 'Guided Hint (No Spoiler)',
-      text: isAr
-        ? 'تذكّر ثلاث حالات لتوازن الأقواس: (1) قوس فتح يُضاف بـ push، (2) قوس إغلاق يحتاج فحص is_empty() قبل pop()، (3) عند انتهاء النص يجب أن يكون الـ Stack فارغاً تماماً.'
-        : 'Track three invariants: (1) push opening brackets, (2) verify is_empty() is False before pop() on closing brackets, (3) return is_empty() at the end.',
-    };
-  }
-
-  if (workspaceComponent) {
-    return {
-      sourceTag: isAr ? 'سيمو في المساحة الحرة (نسخة تجريبية)' : 'Simo Helper (Preview Hook)',
-      text: isAr
-        ? 'أنا هنا بجانبك في المساحة الحرة! يمكنك سؤالي عن الفرق بين العمليات، سبب Stack Underflow، أو كيفية مقارنة الخوارزميات هنا — وفي المرحلة القادمة سيتم ربط الذكاء الاصطناعي الكامل للإجابة عن أي سؤال مفتوح في علوم الحاسب.'
-        : 'I am right here in Free Space! Ask me about operation differences, Underflow/Overflow, or how the algorithms behave — live full-AI chat will plug straight into this drawer later.',
-    };
-  }
+  // 6. Low-confidence or off-topic fallback grounded in active context topics
+  const contextSuggestions = getSuggestedChunksForContext({
+    lessonId,
+    workspaceComponent,
+    activeView,
+    limit: 3,
+  });
+  const liveFallback = describeLiveSnapshot(currentEvent, lang);
+  const suggestionFollowUps = contextSuggestions
+    .map((c) => (isAr ? c.followUpAr : c.followUpEn))
+    .filter(Boolean);
 
   return {
-    sourceTag: isAr ? 'موجّه بسياق الدرس الحالي' : 'Grounded in Active Lesson',
-    text: isAr
-      ? 'اسألني عن سبب أي خطوة في التنفيذ، أو عن الفرق بين pop() و peek()، أو لماذا فشل أحد اختبارات تحدي الأقواس.'
-      : 'Ask me why a specific step happened, how pop() differs from peek(), or why a Balanced Brackets test case failed.',
+    mode: 'kb',
+    sourceTag: isAr ? 'قاعدة المعرفة • استكشف الموضوع' : 'Knowledge Base • Suggested Topics',
+    text: liveFallback
+      ? `${liveFallback}\n\n${
+          isAr
+            ? 'لم أجد تطابقاً مباشراً لسؤالك حالياً. اختر أحد المواضيع المقترحة أدناه أو صِغ سؤالك بكلمات مثل (push، pop، الرام، Loitering، PyListObject):'
+            : 'No direct match found right now. Pick a suggested topic below or try terms like push, pop, RAM offset, Loitering, or PyListObject:'
+        }`
+      : isAr
+      ? 'لم أجد تطابقاً مباشراً لهذا السؤال حالياً. جرّب أحد المواضيع المقترحة أدناه (أو أضف مفتاح Gemini للأسئلة المفتوحة):'
+      : 'I could not find a direct match right now. Try one of the suggested topics below (or connect a Gemini API key for open-ended queries):',
+    memoryNote: null,
+    codeSnippet: null,
+    references: [],
+    followUps: suggestionFollowUps,
   };
+}
+
+export async function askSimoTutor({
+  activeView = null,
+  lessonId = 'stack',
+  subLessonTitle = null,
+  workspaceComponent = null,
+  stage = 1,
+  currentEvent = null,
+  lastDiagnostics = [],
+  studentCode = null,
+  pageState = null,
+  pageSnapshot = null,
+  lessonResources = null,
+  history = [],
+  question = '',
+  lang = 'ar',
+  apiKey = '',
+}) {
+  const isAr = lang === 'ar';
+  const effectiveQuery = enrichQuestionWithPageContext(
+    question,
+    subLessonTitle,
+    pageSnapshot,
+    lessonResources
+  );
+  const retrieval = retrieveKnowledgeChunks(effectiveQuery, {
+    lessonId,
+    workspaceComponent,
+    topK: 3,
+  });
+
+  const kbReply = generateGroundedAiReply({
+    activeView,
+    lessonId,
+    subLessonTitle,
+    workspaceComponent,
+    stage,
+    currentEvent,
+    lastDiagnostics,
+    pageState,
+    pageSnapshot,
+    lessonResources,
+    question,
+    lang,
+  });
+
+  const resolvedKey = getConfiguredGeminiKey(apiKey);
+  const canCallGemini = Boolean(resolvedKey) || (await checkGeminiAvailability());
+  const vizCapabilities = getActiveVizCapabilities();
+  const planContext = {
+    activeView,
+    lessonId,
+    subLessonTitle,
+    lessonResources,
+    workspaceComponent,
+    pageState,
+  };
+  const fallbackPlan = buildChatVisualPlan(question, vizCapabilities, lang, planContext);
+
+  const finalizeFallbackReply = (baseReply, extra = {}) => {
+    const isLowMatchFallback =
+      typeof baseReply.text === 'string' &&
+      (/لم أجد تطابقاً مباشراً/.test(baseReply.text) ||
+        /No direct match found|could not find a direct match/i.test(baseReply.text));
+
+    if (isLowMatchFallback && fallbackPlan?.steps?.length > 1) {
+      const count = fallbackPlan.steps.length;
+      const lessonTitle = isAr
+        ? fallbackPlan.titleAr || 'شرح تفاعلي خطوة بخطوة'
+        : fallbackPlan.titleEn || 'Interactive Step-by-Step Walkthrough';
+      return {
+        ...baseReply,
+        ...extra,
+        text: isAr
+          ? `أعددت لك **${lessonTitle}** في ${count} خطوات تفاعلية مباشرة على المحاكي — اضغط «التالي» لمتابعة كل خطوة!`
+          : `I prepared **${lessonTitle}** as a ${count}-step interactive walkthrough right on the visualizer — use Next to follow every step!`,
+        visualPlan: fallbackPlan,
+      };
+    }
+
+    return {
+      ...baseReply,
+      ...extra,
+      visualPlan: fallbackPlan,
+    };
+  };
+
+  if (!canCallGemini) {
+    return finalizeFallbackReply(kbReply);
+  }
+
+  const ragContext = buildRagContextPrompt({
+    hits: retrieval.hits,
+    activeView,
+    lessonId,
+    subLessonTitle,
+    workspaceComponent,
+    stage,
+    currentEvent,
+    lastDiagnostics,
+    studentCode,
+    pageState,
+    pageSnapshot,
+    lessonResources,
+    vizCapabilities,
+  });
+
+  const hasExecutionError = Boolean(
+    pageState?.execution?.error || lastDiagnostics?.length > 0 || currentEvent?.error
+  );
+  const hasPageContext = Boolean(pageSnapshot?.visibleText || pageState);
+
+  const geminiRes = await callGeminiWithRag({
+    apiKey: resolvedKey,
+    question,
+    history,
+    ragContext,
+    lang,
+    route: 'auto',
+    hasCode: Boolean((studentCode && studentCode.trim()) || hasExecutionError),
+    hasPageContext,
+  });
+
+  if (geminiRes.ok && geminiRes.text) {
+    const parsed = parseSimoDemoBlock(geminiRes.text, vizCapabilities);
+    const visualPlan =
+      parsed.steps.length > 0
+        ? {
+            titleAr: parsed.titleAr,
+            titleEn: parsed.titleEn,
+            steps: parsed.steps,
+            autoLaunch: shouldAutoLaunchDemo(question, parsed.steps.length),
+          }
+        : fallbackPlan;
+
+    return {
+      mode: 'gemini',
+      model: geminiRes.model,
+      quota: geminiRes.quota || null,
+      sourceTag: isAr
+        ? `سيمو • ${geminiRes.model}`
+        : `Simo • ${geminiRes.model}`,
+      text: parsed.cleanText,
+      memoryNote: null,
+      codeSnippet: null,
+      references: [
+        ...new Set(retrieval.hits.slice(0, 2).map((h) => h.chunk.reference).filter(Boolean)),
+      ],
+      followUps: [],
+      visualPlan,
+    };
+  }
+
+  if (geminiRes.quotaExhausted) {
+    return finalizeFallbackReply(kbReply, {
+      quotaExhausted: true,
+      quota: geminiRes.quota || null,
+      geminiError: null,
+      text: `${
+        isAr
+          ? 'تم الوصول إلى الحد المؤقت لمساعد الذكاء الاصطناعي — تم التحويل تلقائياً إلى قاعدة المعرفة المحلية:\n\n'
+          : 'AI quota reached — switched automatically to the local knowledge base:\n\n'
+      }${kbReply.text}`,
+      sourceTag: isAr ? `${kbReply.sourceTag} (الوضع المحلي)` : `${kbReply.sourceTag} (Local KB Fallback)`,
+    });
+  }
+
+  return finalizeFallbackReply(kbReply, {
+    quota: geminiRes.quota || null,
+    geminiError: geminiRes.error,
+    sourceTag: isAr
+      ? `${kbReply.sourceTag} (احتياطي)`
+      : `${kbReply.sourceTag} (KB Fallback)`,
+  });
 }

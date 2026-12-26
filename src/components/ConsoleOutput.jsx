@@ -6,14 +6,8 @@ import {
   Eye,
   Terminal,
 } from 'lucide-react';
-
-function formatVal(val) {
-  if (val === undefined || val === null) return 'None';
-  if (typeof val === 'boolean') return val ? 'True' : 'False';
-  if (typeof val === 'string') return `"${val}"`;
-  if (Array.isArray(val) || typeof val === 'object') return JSON.stringify(val);
-  return String(val);
-}
+import { SimoLoader } from './ui/SimoLoader';
+import { formatPythonValue } from '../utils/formatters';
 
 export function ConsoleOutput({
   executionResult,
@@ -24,9 +18,13 @@ export function ConsoleOutput({
   isRunning,
   isSubmitting,
   activeMode = 'walkthrough',
+  track = 'stack',
   lang = 'ar',
 }) {
   const isAr = lang === 'ar';
+  const isQueue = track === 'queue' || submissionReport?.usedQueueInSuite !== undefined;
+  const isLs = track === 'linear-search' || submissionReport?.usedLinearSearchInSuite !== undefined;
+  const isBs = track === 'binary-search' || submissionReport?.usedBinarySearchInSuite !== undefined;
   const [userTab, setUserTab] = useState('console');
   const [prevReport, setPrevReport] = useState(null);
 
@@ -106,7 +104,7 @@ export function ConsoleOutput({
             {executionResult.ok ? (
               <span className="badge badge--mono badge--push">
                 <CheckCircle2 size={12} />
-                Return: {formatVal(executionResult.result)}
+                Return: {formatPythonValue(executionResult.result)}
               </span>
             ) : (
               <span className="badge badge--mono badge--error">
@@ -122,15 +120,31 @@ export function ConsoleOutput({
         {activeTab === 'console' && (
           <div dir="ltr" className="font-mono" style={{ fontSize: '0.79rem' }}>
             {(isRunning || isSubmitting) && (
-              <span style={{ color: 'var(--ink-muted)' }}>
-                Running Python inside isolated Web Worker...
-              </span>
+              <SimoLoader
+                variant="inline"
+                lang={lang}
+                label={
+                  isSubmitting
+                    ? isAr
+                      ? 'جاري تشغيل الاختبارات...'
+                      : 'Running automated test cases...'
+                    : isAr
+                    ? 'جاري تشغيل كود Python...'
+                    : 'Running Python code...'
+                }
+              />
             )}
 
             {!isRunning && !isSubmitting && !hasOutput && (
               <span style={{ color: 'var(--ink-muted)' }}>
                 {isAr
-                  ? 'اضغط "تشغيل" لعرض المخرجات وتتبع عمليات المكدس.'
+                  ? isLs
+                    ? 'اضغط "تشغيل" لعرض المخرجات وتتبع حركة المؤشر i خطوة بخطوة.'
+                    : isBs
+                    ? 'اضغط "تشغيل" لعرض المخرجات وتتبع حركة low / mid / high.'
+                    : isQueue
+                    ? 'اضغط "تشغيل" لعرض المخرجات وتتبع عمليات الطابور.'
+                    : 'اضغط "تشغيل" لعرض المخرجات وتتبع عمليات المكدس.'
                   : 'Click "Run" to execute Python and inspect print output here.'}
               </span>
             )}
@@ -146,8 +160,11 @@ export function ConsoleOutput({
               executionResult?.ok &&
               !executionResult?.stdout &&
               !executionResult?.stderr && (
-                <span style={{ color: 'var(--ink-muted)' }}>
-                  Execution succeeded (no stdout). Returned: {formatVal(executionResult.result)}
+                <span style={{ color: 'var(--ink-muted)' }} dir={isAr ? 'rtl' : 'ltr'}>
+                  {isAr
+                    ? 'تم التنفيذ بنجاح دون مخرجات طباعة. القيمة المُعادة: '
+                    : 'Execution succeeded (no stdout). Returned: '}
+                  <bdi dir="ltr">{formatPythonValue(executionResult.result)}</bdi>
                 </span>
               )}
 
@@ -179,10 +196,34 @@ export function ConsoleOutput({
               <span className={`badge ${submissionReport.usedStackInSuite ? 'badge--push' : 'badge--predict'}`}>
                 {submissionReport.usedStackInSuite
                   ? isAr
-                    ? 'استخدم المكدس'
+                    ? isLs
+                      ? 'استخدم البحث الخطي O(n)'
+                      : isBs
+                      ? 'استخدم البحث الثنائي O(log n)'
+                      : isQueue
+                      ? 'استخدم الطابور'
+                      : 'استخدم المكدس'
+                    : isLs
+                    ? 'Linear Scan Verified'
+                    : isBs
+                    ? 'O(log n) Verified'
+                    : isQueue
+                    ? 'Queue Used'
                     : 'Stack Used'
                   : isAr
-                  ? 'لم يُستخدم المكدس'
+                  ? isLs
+                    ? 'لم يُستخدم البحث الخطي'
+                    : isBs
+                    ? 'لم يُستخدم البحث الثنائي'
+                    : isQueue
+                    ? 'لم يُستخدم الطابور'
+                    : 'لم يُستخدم المكدس'
+                  : isLs
+                  ? 'No Sequential Scan'
+                  : isBs
+                  ? 'No O(log n) Halving'
+                  : isQueue
+                  ? 'No Queue Ops'
                   : 'No Stack Ops'}
               </span>
             </div>
@@ -208,7 +249,7 @@ export function ConsoleOutput({
                   >
                     <div dir="ltr" className="font-mono" style={{ fontSize: '0.74rem' }}>
                       <strong>#{index + 1}</strong> {res.input === '' ? '""' : res.input} →{' '}
-                      {res.error ? 'Err' : formatVal(res.actual)}
+                      {res.error ? 'Err' : formatPythonValue(res.actual)}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                       <span className={`badge ${res.passed ? 'badge--push' : 'badge--error'}`}>
