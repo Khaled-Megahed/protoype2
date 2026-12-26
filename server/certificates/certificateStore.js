@@ -1,10 +1,14 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { computeCriteriaHash } from './criteriaCatalog.js';
 import { generateCertificateId, signCertificate } from './signingService.js';
 
-const DEFAULT_CERT_STATE_PATH = path.resolve(process.cwd(), '.simular-dev-data/certificates/state.json');
+const DEFAULT_CERT_STATE_PATH =
+  process.env.VERCEL === '1'
+    ? path.join(os.tmpdir(), 'simular-cert-state.json')
+    : path.resolve(process.cwd(), '.simular-dev-data/certificates/state.json');
 
 function emptyState() {
   return {
@@ -144,7 +148,11 @@ export class CertificateStore {
 
   _save() {
     if (!this.persist) return;
-    atomicWriteJson(this.filePath, this.state);
+    try {
+      atomicWriteJson(this.filePath, this.state);
+    } catch {
+      // Ignore read-only filesystem errors in ephemeral serverless environments
+    }
   }
 
   resetForTests() {

@@ -220,6 +220,23 @@ export function ContainerIdeView({
       setSaveMsg(isAr ? `تم الحفظ (v${res.data.workspace.version})` : `Saved (v${res.data.workspace.version})`);
       return res.data.workspace;
     }
+    if (res.status === 404) {
+      const recreated = await createWorkspace({
+        name: activeWs.name || (isAr ? 'مساحتي الأولى' : 'My First Workspace'),
+        entrypoint: activeFile.path,
+        files,
+      });
+      if (recreated.ok && recreated.data?.workspace) {
+        const ws = recreated.data.workspace;
+        setActiveWs(ws);
+        setWorkspaces((prev) => [ws, ...prev.filter((w) => w.id !== activeWs.id)]);
+        import('../utils/localDb').then(({ idbPut }) => {
+          idbPut('workspaces', ws);
+        }).catch(() => {});
+        setSaveMsg(isAr ? `تم الحفظ (v${ws.version})` : `Saved (v${ws.version})`);
+        return ws;
+      }
+    }
     setErrorMsg(res.data?.error?.message || (isAr ? 'فشل حفظ الملفات.' : 'Failed to save workspace.'));
     return null;
   };

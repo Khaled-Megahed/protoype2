@@ -3,22 +3,20 @@ import { FEATURE_FLAGS } from '../utils/featureFlags.js';
 /**
  * Centralized client configuration for the temporary Demo Account option.
  *
- * Removal guide:
- * 1. Set `VITE_ENABLE_DEMO_ACCOUNT=false` (client) and `ENABLE_DEMO_ACCOUNT=false` (server), OR
- * 2. Delete this file and `server/auth/demoSession.js` and remove their imports.
- *
- * Production invariant: even if `VITE_ENABLE_DEMO_ACCOUNT=true` is misconfigured in a
- * production build, `isProdBuild` unconditionally disables demo access.
+ * Production opt-in model:
+ * - Local development defaults to enabled unless `VITE_ENABLE_DEMO_ACCOUNT=false`.
+ * - Production builds default to disabled unless BOTH `VITE_ENABLE_DEMO_ACCOUNT=true`
+ *   (build-time visibility) AND server `ENABLE_DEMO_ACCOUNT=true` + signing secret are set.
+ * - Explicit `VITE_ENABLE_DEMO_ACCOUNT=false` always hides the client option.
  */
 export function isDemoAccountClientAllowed({
   demoEnabledFromServer = null,
-  isProdBuild = Boolean(import.meta.env?.PROD && !import.meta.env?.DEV),
   flagEnabled = FEATURE_FLAGS.demoAccountEnabled,
+  flagExplicitlyDisabled = FEATURE_FLAGS.demoAccountExplicitlyDisabled,
 } = {}) {
-  if (isProdBuild) return false;
-  if (!flagEnabled) return false;
+  if (flagExplicitlyDisabled) return false;
   if (typeof demoEnabledFromServer === 'boolean') return demoEnabledFromServer;
-  return true;
+  return Boolean(flagEnabled);
 }
 
 export const DEMO_UI_COPY = Object.freeze({
@@ -26,8 +24,8 @@ export const DEMO_UI_COPY = Object.freeze({
   dividerEn: 'OR',
   headingAr: 'تخطّي الآن — تجربة سريعة',
   headingEn: 'Skip for now — Quick demo',
-  descriptionAr: 'استكشف المنصة مؤقتاً دون إنشاء حساب، ويمكنك التسجيل في أي وقت لحفظ تقدّمك.',
-  descriptionEn: 'Explore SIMULAR right away without creating an account. Sign up anytime to save your progress.',
+  descriptionAr: 'استكشف SIMULAR وجرّب أدواته التعليمية دون إنشاء حساب.',
+  descriptionEn: 'Explore SIMULAR and try its learning tools without creating an account.',
   buttonAr: 'الدخول بحساب تجريبي',
   buttonEn: 'Continue with Demo Account',
   badgeAr: 'حساب تجريبي',

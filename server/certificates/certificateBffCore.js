@@ -112,6 +112,15 @@ export async function handleIssueCertificate(req, rawBody, deps = {}) {
   const principal = await resolveServerPrincipal(req, deps.bff, { parsedBody: parsed.data });
   if (!principal.ok) return jsonReply(principal.status, principal.body, principal.headers);
 
+  if (principal.isDemoSession || principal.authProvider === 'demo') {
+    return jsonReply(403, {
+      error: {
+        code: 'DEMO_CERTIFICATE_FORBIDDEN',
+        message: 'Verified certificates cannot be issued or modified for temporary demo accounts.',
+      },
+    });
+  }
+
   for (const field of FORBIDDEN_CLIENT_FIELDS) {
     if (field in (parsed.data || {})) {
       return jsonReply(400, {
@@ -229,6 +238,15 @@ export async function handleRevokeCertificate(req, rawBody, deps = {}) {
   const principal = await resolveServerPrincipal(req, deps.bff, { parsedBody: parsed.data });
   if (!principal.ok) return jsonReply(principal.status, principal.body, principal.headers);
 
+  if (principal.isDemoSession || principal.authProvider === 'demo') {
+    return jsonReply(403, {
+      error: {
+        code: 'DEMO_CERTIFICATE_FORBIDDEN',
+        message: 'Verified certificates cannot be issued or modified for temporary demo accounts.',
+      },
+    });
+  }
+
   const certStore = deps.certificateStore || defaultCertificateStore;
   const cert = certStore.getById(parsed.data?.certificateId);
   if (!cert || cert.ownerId !== principal.principalId) {
@@ -252,6 +270,15 @@ export async function handleWithdrawCertificate(req, rawBody, deps = {}) {
 
   const principal = await resolveServerPrincipal(req, deps.bff, { parsedBody: parsed.data });
   if (!principal.ok) return jsonReply(principal.status, principal.body, principal.headers);
+
+  if (principal.isDemoSession || principal.authProvider === 'demo') {
+    return jsonReply(403, {
+      error: {
+        code: 'DEMO_CERTIFICATE_FORBIDDEN',
+        message: 'Verified certificates cannot be issued or modified for temporary demo accounts.',
+      },
+    });
+  }
 
   const certStore = deps.certificateStore || defaultCertificateStore;
   const cert = certStore.getById(parsed.data?.certificateId);
@@ -279,6 +306,15 @@ export async function handleReissueCertificate(req, rawBody, deps = {}) {
 
   const principal = await resolveServerPrincipal(req, deps.bff, { parsedBody: parsed.data });
   if (!principal.ok) return jsonReply(principal.status, principal.body, principal.headers);
+
+  if (principal.isDemoSession || principal.authProvider === 'demo') {
+    return jsonReply(403, {
+      error: {
+        code: 'DEMO_CERTIFICATE_FORBIDDEN',
+        message: 'Verified certificates cannot be issued or modified for temporary demo accounts.',
+      },
+    });
+  }
 
   const isProd = Boolean(deps.bff?.isProd ?? isProductionEnv(process.env));
   const certStore = deps.certificateStore || defaultCertificateStore;

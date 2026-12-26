@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   ARENA_ACHIEVEMENT_COUNT,
@@ -15,7 +16,10 @@ import {
   VERIFIED_XP_CONFIG,
 } from './scoringEngine.js';
 
-const DEFAULT_STATE_PATH = path.resolve(process.cwd(), '.simular-dev-data/ranking/state.json');
+const DEFAULT_STATE_PATH =
+  process.env.VERCEL === '1'
+    ? path.join(os.tmpdir(), 'simular-ranking-state.json')
+    : path.resolve(process.cwd(), '.simular-dev-data/ranking/state.json');
 
 /**
  * Deterministic fictional demo profiles shown ONLY when explicitly requested
@@ -116,7 +120,11 @@ export class RankingStore {
 
   _save() {
     if (!this.persist) return;
-    atomicWriteJson(this.filePath, this.state);
+    try {
+      atomicWriteJson(this.filePath, this.state);
+    } catch {
+      // Ignore read-only filesystem errors in ephemeral serverless environments
+    }
   }
 
   resetForTests() {
@@ -207,9 +215,11 @@ export class RankingStore {
       return { awarded: false, event: null, evidenceTier: null };
     }
 
-    // Only genuinely isolated production Judge runs create Tier 3 evidence.
+    // Only genuinely isolated production Judge runs for permanent accounts create Tier 3 evidence.
     const evidenceTier =
-      submission.productionIsolated === true && submission.evidenceTier === 'tier3_verified'
+      principalType === 'account' &&
+      submission.productionIsolated === true &&
+      submission.evidenceTier === 'tier3_verified'
         ? 'tier3_verified'
         : 'development_unverified';
 

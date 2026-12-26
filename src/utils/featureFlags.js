@@ -5,13 +5,18 @@ function readFlag(val, fallback = false) {
 }
 
 const isProdBuild = Boolean(import.meta.env?.PROD && !import.meta.env?.DEV);
+const rawDemoFlag = import.meta.env?.VITE_ENABLE_DEMO_ACCOUNT;
 
 // Always access individual Vite env properties statically so Vite never inlines
 // unrelated .env.local keys into browser bundles.
-// Central toggles for UI auth mode (authoritative enforcement lives on server via AUTH_ENABLED & ENABLE_DEMO_ACCOUNT).
+// Authoritative enforcement lives on the server via AUTH_ENABLED, ENABLE_DEMO_ACCOUNT,
+// and DEMO_SESSION_SECRET (or SESSION_ENCRYPTION_KEY).
 export const FEATURE_FLAGS = Object.freeze({
   authEnabled: readFlag(import.meta.env?.VITE_AUTH_ENABLED, true),
-  demoAccountEnabled: !isProdBuild && readFlag(import.meta.env?.VITE_ENABLE_DEMO_ACCOUNT, true),
+  demoAccountEnabled: isProdBuild
+    ? readFlag(rawDemoFlag, false)
+    : readFlag(rawDemoFlag, true),
+  demoAccountExplicitlyDisabled: rawDemoFlag === '0' || rawDemoFlag === 'false',
   containerIde: readFlag(import.meta.env?.VITE_FF_CONTAINER_IDE, true),
   arena: readFlag(import.meta.env?.VITE_FF_ARENA, true),
 });

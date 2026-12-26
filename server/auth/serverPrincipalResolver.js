@@ -136,16 +136,15 @@ export async function resolveServerPrincipal(req, bff, { parsedBody = null } = {
   // Mode B — Real Authentication (Supabase BFF HttpOnly Cookie Session)
   const auth = await requireAuthenticatedSession(req, bff);
   if (!auth.ok) {
-    // Allow explicit, server-tracked temporary demo session ONLY in non-production when enabled
+    // Allow explicit, server-verified temporary demo session when demo mode is enabled
     const demoEnabled =
-      !isProd &&
-      (typeof bff?.demoEnabled === 'boolean'
+      typeof bff?.demoEnabled === 'boolean'
         ? bff.demoEnabled
-        : isDemoAccountAllowed(bff?.env || process.env));
+        : isDemoAccountAllowed(bff?.env || process.env);
     if (demoEnabled) {
       const demo = resolveActiveDemoSession(req, bff);
       if (demo) {
-        const check = detectClientImpersonation(req, parsedBody, demo.user.id, { isProd: false });
+        const check = detectClientImpersonation(req, parsedBody, demo.user.id, { isProd });
         if (check.spoofed) {
           return errorReply(403, 'CLIENT_USER_ID_FORBIDDEN', check.message);
         }
@@ -162,7 +161,7 @@ export async function resolveServerPrincipal(req, bff, { parsedBody = null } = {
           authProvider: 'demo',
           accessToken: null,
           ipHash,
-          isProd: false,
+          isProd,
           setCookie: null,
         };
       }

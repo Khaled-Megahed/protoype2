@@ -45,8 +45,9 @@ Configure server-side variables in your deployment environment or `.env.local` (
 | `SUPABASE_ANON_KEY` | Supabase public anon key | Server-only BFF client configuration. |
 | `SESSION_ENCRYPTION_KEY` | Encrypts BFF session payloads | Required in production when `AUTH_ENABLED=true`. |
 | `GEMINI_API_KEY` | Server key for `/api/simo-gemini` | Never expose secret keys via `VITE_*`. |
-| `ENABLE_DEMO_ACCOUNT` | Toggle temporary Demo Account API | Non-production only; always blocked when `NODE_ENV=production` or `VERCEL_ENV=production`. |
-| `VITE_ENABLE_DEMO_ACCOUNT` | Toggle temporary Demo Account UI | Build-time non-production flag; always disabled in production builds. |
+| `ENABLE_DEMO_ACCOUNT` | Toggle temporary Demo Account API | Defaults `true` in dev, `false` in production; in production requires `DEMO_SESSION_SECRET` (or `SESSION_ENCRYPTION_KEY`). |
+| `VITE_ENABLE_DEMO_ACCOUNT` | Toggle temporary Demo Account UI | Build-time flag; defaults `true` in dev, `false` in production builds unless explicitly set `true`. |
+| `DEMO_SESSION_SECRET` | Server-only HMAC secret for stateless demo cookies | Required in production when `ENABLE_DEMO_ACCOUNT=true` (falls back to `SESSION_ENCRYPTION_KEY` if >= 16 chars). |
 | `EXECUTION_SERVICE_URL` | Optional remote container IDE runtime | Falls back to local Pyodide when absent in dev. |
 | `JUDGE_SERVICE_URL` | Optional remote Arena Judge service | Fails closed safely in production when absent. |
 | `CERT_SIGNING_PRIVATE_KEY_PEM` | Optional Ed25519 private key PEM for certificates | Server-only; required in production with public key & key ID. |

@@ -385,9 +385,24 @@ export function AuthView({
   const renderAuthFields = ({ isReady = false } = {}) => (
     <form onSubmit={handleSubmit} noValidate className="auth-form">
       {!auth?.authConfigured && (
-        <div className="alert-box alert-box--error" style={{ fontSize: '0.8rem' }}>
+        <div
+          className={`alert-box ${showDemoOption ? 'alert-box--info' : 'alert-box--error'}`}
+          style={{ fontSize: '0.8rem' }}
+        >
           <span>
-            {isAr
+            {showDemoOption
+              ? mode === 'register'
+                ? isAr
+                  ? 'إنشاء الحسابات الجديدة غير متاح مؤقتاً حالياً. يمكنك الدخول فوراً عبر الحساب التجريبي أعلاه.'
+                  : 'Creating new accounts is temporarily unavailable right now. You can enter immediately using the Demo Account above.'
+                : mode === 'recover'
+                ? isAr
+                  ? 'استعادة كلمة المرور غير متاحة مؤقتاً حالياً. يمكنك الدخول فوراً عبر الحساب التجريبي.'
+                  : 'Password recovery is temporarily unavailable right now. You can enter immediately using the Demo Account.'
+                : isAr
+                ? 'تسجيل الدخول بحساب حقيقي غير متاح مؤقتاً حالياً. يمكنك الدخول فوراً عبر الحساب التجريبي أعلاه.'
+                : 'Real account sign-in is temporarily unavailable right now. You can enter immediately using the Demo Account above.'
+              : isAr
               ? 'تسجيل الدخول غير متاح مؤقتاً في الوقت الحالي. يرجى المحاولة لاحقاً.'
               : 'Account sign-in is temporarily unavailable right now. Please try again later.'}
           </span>

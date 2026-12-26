@@ -327,7 +327,7 @@ export async function handleCreateSubmission(req, rawBody, deps) {
   const productionIsolated = Boolean(judgeResult.productionIsolated);
   const evidenceTier = skipJudge
     ? null
-    : productionIsolated
+    : productionIsolated && !principal.isDemoSession && principal.principalType === 'account'
     ? 'tier3_verified'
     : 'development_unverified';
   const submission = {

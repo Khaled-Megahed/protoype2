@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   MAX_WORKSPACES_PER_USER,
@@ -28,7 +29,12 @@ function atomicWriteJson(filePath, data) {
  *   in local dev so student files survive container deletion & server restarts.
  */
 export class DiskWorkspaceStore {
-  constructor({ rootDir = path.resolve(process.cwd(), '.simular-dev-data/workspaces'), nowFn = Date.now } = {}) {
+  constructor({
+    rootDir = process.env.VERCEL === '1'
+      ? path.join(os.tmpdir(), 'simular-demo-workspaces')
+      : path.resolve(process.cwd(), '.simular-dev-data/workspaces'),
+    nowFn = Date.now,
+  } = {}) {
     this.rootDir = rootDir;
     this.nowFn = nowFn;
   }

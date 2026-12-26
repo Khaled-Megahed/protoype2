@@ -19,10 +19,14 @@ import {
   DEMO_SESSION_COOKIE_NAME,
   DEMO_USER,
   DemoSessionStore,
+  createSignedDemoToken,
   handleAuthEnterDemo,
   isDemoAccountAllowed,
   resolveActiveDemoSession,
+  verifySignedDemoToken,
 } from '../server/auth/demoSession.js';
+import { handleIssueCertificate } from '../server/certificates/certificateBffCore.js';
+import { handleUpdateRankingPreferences } from '../server/ranking/rankingBffCore.js';
 import { handleGetLearningState } from '../server/auth/learningSyncCore.js';
 import { createMockSupabaseServer } from '../server/auth/mockSupabaseServer.js';
 import { MemorySessionStore } from '../server/auth/sessionStore.js';
@@ -90,30 +94,42 @@ describe('Restored Real Auth + Isolated Temporary Demo Account', () => {
     while (tempDirs.length) fs.rmSync(tempDirs.pop(), { recursive: true, force: true });
   });
 
-  function setupRuntime({ isProd = false, demoEnabled = true } = {}) {
+  function setupRuntime({
+    isProd = false,
+    demoEnabled = true,
+    configured = true,
+    demoSecret = 'prod-demo-hmac-secret-at-least-32-chars',
+    enableDemoEnv = undefined,
+    host = 'localhost:5173',
+  } = {}) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'simular-auth-demo-'));
     tempDirs.push(tmp);
     const mock = createMockSupabaseServer();
     const rankingStore = new RankingStore({ persist: false });
     const demoSessionStore = new DemoSessionStore({ persist: false });
+    const resolvedDemoFlag = enableDemoEnv !== undefined ? enableDemoEnv : demoEnabled ? 'true' : 'false';
     const bff = {
-      configured: true,
+      configured,
       authEnabled: true,
-      authMode: 'local-dev-mock',
+      authMode: configured ? 'local-dev-mock' : 'unconfigured-production',
       demoEnabled,
       demoSessionStore,
       isProd,
+      host,
       env: {
         AUTH_ENABLED: 'true',
         NODE_ENV: isProd ? 'production' : 'development',
-        ENABLE_DEMO_ACCOUNT: demoEnabled ? 'true' : 'false',
+        ENABLE_DEMO_ACCOUNT: resolvedDemoFlag,
+        ...(demoSecret ? { DEMO_SESSION_SECRET: demoSecret } : {}),
       },
-      supabaseClient: new SupabaseAuthClient({
-        supabaseUrl: mock.supabaseUrl,
-        supabaseAnonKey: mock.supabaseAnonKey,
-        fetchImpl: mock.fetchImpl,
-      }),
-      sessionStore: new MemorySessionStore(),
+      supabaseClient: configured
+        ? new SupabaseAuthClient({
+            supabaseUrl: mock.supabaseUrl,
+            supabaseAnonKey: mock.supabaseAnonKey,
+            fetchImpl: mock.fetchImpl,
+          })
+        : null,
+      sessionStore: configured ? new MemorySessionStore() : null,
       rankingStore,
       rateLimiter: new SlidingWindowRateLimiter(),
       quotaConfig: getGuestQuotaConfig({}),
@@ -131,18 +147,28 @@ describe('Restored Real Auth + Isolated Temporary Demo Account', () => {
     assert.equal(parseAuthEnabledFlag({ AUTH_ENABLED: '0' }), false);
   });
 
-  it('enforces demo account availability strictly in non-production environments', () => {
+  it('enforces explicit opt-in and signing secret for production demo access', () => {
     assert.equal(isDemoAccountAllowed({ NODE_ENV: 'development' }), true);
     assert.equal(isDemoAccountAllowed({ NODE_ENV: 'development', ENABLE_DEMO_ACCOUNT: 'false' }), false);
     assert.equal(isDemoAccountAllowed({ NODE_ENV: 'development', ENABLE_DEMO_ACCOUNT: '0' }), false);
-    // Production ALWAYS blocks demo even if misconfigured true
+
+    // Production defaults OFF
+    assert.equal(isDemoAccountAllowed({ NODE_ENV: 'production' }), false);
+    assert.equal(isDemoAccountAllowed({ VERCEL_ENV: 'production' }), false);
+    assert.equal(isDemoAccountAllowed({ NODE_ENV: 'production', ENABLE_DEMO_ACCOUNT: 'false', DEMO_SESSION_SECRET: 'strong-secret-key-123456' }), false);
+    // Production fails closed when signing secret is missing
     assert.equal(isDemoAccountAllowed({ NODE_ENV: 'production', ENABLE_DEMO_ACCOUNT: 'true' }), false);
     assert.equal(isDemoAccountAllowed({ VERCEL_ENV: 'production', ENABLE_DEMO_ACCOUNT: 'true' }), false);
+    // Production allows demo ONLY when explicitly enabled AND backed by a >= 16 char secret
+    assert.equal(isDemoAccountAllowed({ NODE_ENV: 'production', ENABLE_DEMO_ACCOUNT: 'true', DEMO_SESSION_SECRET: 'strong-secret-key-123456' }), true);
+    assert.equal(isDemoAccountAllowed({ VERCEL_ENV: 'production', ENABLE_DEMO_ACCOUNT: 'true', SESSION_ENCRYPTION_KEY: 'session-secret-key-123456' }), true);
 
-    assert.equal(isDemoAccountClientAllowed({ isProdBuild: false, flagEnabled: true, demoEnabledFromServer: true }), true);
-    assert.equal(isDemoAccountClientAllowed({ isProdBuild: false, flagEnabled: false, demoEnabledFromServer: true }), false);
-    assert.equal(isDemoAccountClientAllowed({ isProdBuild: false, flagEnabled: true, demoEnabledFromServer: false }), false);
-    assert.equal(isDemoAccountClientAllowed({ isProdBuild: true, flagEnabled: true, demoEnabledFromServer: true }), false);
+    // Client visibility honors explicit false and defers to server flag when present
+    assert.equal(isDemoAccountClientAllowed({ flagEnabled: true, flagExplicitlyDisabled: false, demoEnabledFromServer: true }), true);
+    assert.equal(isDemoAccountClientAllowed({ flagEnabled: false, flagExplicitlyDisabled: false, demoEnabledFromServer: true }), true);
+    assert.equal(isDemoAccountClientAllowed({ flagEnabled: true, flagExplicitlyDisabled: true, demoEnabledFromServer: true }), false);
+    assert.equal(isDemoAccountClientAllowed({ flagEnabled: true, flagExplicitlyDisabled: false, demoEnabledFromServer: false }), false);
+    assert.equal(isDemoAccountClientAllowed({ flagEnabled: false, flagExplicitlyDisabled: false, demoEnabledFromServer: null }), false);
   });
 
   it('supports real Register -> HttpOnly session -> invalid login 401 -> valid login -> Logout clearing demo cookie', async () => {
@@ -296,20 +322,112 @@ describe('Restored Real Auth + Isolated Temporary Demo Account', () => {
     assert.equal(afterExit.body.isDemoSession, false);
   });
 
-  it('blocks Demo Account unconditionally in production and rejects forged demo cookies', async () => {
-    const prod = setupRuntime({ isProd: true, demoEnabled: true });
-    const enterBlocked = await handleAuthEnterDemo(makeReq('POST'), prod.bff);
-    assert.equal(enterBlocked.status, 403);
-    assert.equal(enterBlocked.body.error.code, 'DEMO_AUTH_FORBIDDEN_IN_PRODUCTION');
+  it('supports stateless signed Demo Account in production when explicitly enabled, independent of Supabase', async () => {
+    // 1. Disabled in production fails closed
+    const prodOff = setupRuntime({ isProd: true, demoEnabled: false, configured: false, demoSecret: '' });
+    const blockedOff = await handleAuthEnterDemo(
+      makeReq('POST', { headers: { host: 'simular.vercel.app', origin: 'https://simular.vercel.app' } }),
+      prodOff.bff
+    );
+    assert.equal(blockedOff.status, 403);
+    assert.equal(blockedOff.body.error.code, 'DEMO_ACCOUNT_DISABLED');
 
-    // Even if a cookie string already exists in the demo store, production rejects it
-    const { sid } = prod.demoSessionStore.createSession();
-    const forgedCookie = `${DEMO_SESSION_COOKIE_NAME}=${sid}`;
-    assert.equal(resolveActiveDemoSession(makeReq('GET', { cookie: forgedCookie }), prod.bff), null);
+    // Unsigned local-store cookie rejected in production even when demo is enabled
+    const prodOn = setupRuntime({ isProd: true, demoEnabled: true, configured: false });
+    const prodHeaders = { host: 'simular.vercel.app', origin: 'https://simular.vercel.app', 'x-forwarded-proto': 'https' };
+    const { sid: legacySid } = prodOn.demoSessionStore.createSession();
+    assert.equal(
+      resolveActiveDemoSession(makeReq('GET', { cookie: `${DEMO_SESSION_COOKIE_NAME}=${legacySid}`, headers: prodHeaders }), prodOn.bff),
+      null
+    );
 
-    const principalBlocked = await resolveServerPrincipal(makeReq('GET', { cookie: forgedCookie }), prod.bff);
-    assert.equal(principalBlocked.ok, false);
-    assert.equal(principalBlocked.status, 401);
+    // 2. Missing secret fails closed even if demoEnabled=true accidentally
+    const prodNoSecret = setupRuntime({ isProd: true, demoEnabled: true, configured: false, demoSecret: '' });
+    const noSecretRes = await handleAuthEnterDemo(makeReq('POST', { headers: prodHeaders }), prodNoSecret.bff);
+    assert.equal(noSecretRes.status, 403);
+    assert.equal(noSecretRes.body.error.code, 'DEMO_ACCOUNT_DISABLED');
+
+    // 3. Enabled + signed works with Supabase completely unconfigured
+    const enter = await handleAuthEnterDemo(makeReq('POST', { headers: prodHeaders }), prodOn.bff);
+    assert.equal(enter.status, 200);
+    assert.equal(enter.body.authenticated, false);
+    assert.equal(enter.body.isDemoSession, true);
+    assert.equal(enter.body.sessionType, 'demo');
+    assert.equal(enter.body.authConfigured, false);
+    assert.equal(enter.body.demoEnabled, true);
+
+    const demoCookieHeader = enter.headers['Set-Cookie'].find((c) => c.startsWith(`${DEMO_SESSION_COOKIE_NAME}=`));
+    assert.match(demoCookieHeader, /HttpOnly/i);
+    assert.match(demoCookieHeader, /SameSite=Lax/i);
+    assert.match(demoCookieHeader, /Secure/i);
+    const demoCookie = extractCookieValue(enter.headers['Set-Cookie'], DEMO_SESSION_COOKIE_NAME);
+    const rawToken = decodeURIComponent(demoCookie.split('=')[1]);
+    assert.ok(rawToken.startsWith('d1.'), 'Signed stateless token must use d1.* prefix');
+
+    // 4. Verify statelessness across a brand-new empty DemoSessionStore (Vercel cross-function cold start)
+    const freshStore = new DemoSessionStore({ persist: false });
+    const crossInstanceBff = { ...prodOn.bff, demoSessionStore: freshStore };
+    const sess = await handleAuthSession(makeReq('GET', { cookie: demoCookie, headers: prodHeaders }), crossInstanceBff);
+    assert.equal(sess.status, 200);
+    assert.equal(sess.body.authenticated, false);
+    assert.equal(sess.body.sessionType, 'demo');
+    assert.equal(sess.body.isDemoSession, true);
+    assert.equal(sess.body.authConfigured, false);
+    assert.equal(sess.body.demoEnabled, true);
+
+    // 5. Reject tampered signatures and expired tokens
+    const tampered = `${demoCookie}x`;
+    assert.equal(resolveActiveDemoSession(makeReq('GET', { cookie: tampered, headers: prodHeaders }), crossInstanceBff), null);
+    const expiredToken = createSignedDemoToken({ env: prodOn.bff.env, nowFn: () => Date.now() - 10_000, ttlSec: 1 });
+    assert.equal(verifySignedDemoToken(expiredToken.token, { env: prodOn.bff.env, nowFn: Date.now }), null);
+
+    // 6. Demo session strictly blocked from real learning sync, certificate issuance, and public ranking opt-in
+    const learnRes = await handleGetLearningState(makeReq('GET', { cookie: demoCookie, headers: prodHeaders }), crossInstanceBff);
+    assert.ok(learnRes.status === 401 || learnRes.status === 503);
+
+    const certRes = await handleIssueCertificate(
+      makeReq('POST', { cookie: demoCookie, headers: prodHeaders }),
+      JSON.stringify({ criteriaId: 'stack-mastery', recipientDisplayName: 'Demo User' }),
+      { bff: crossInstanceBff, rankingStore: prodOn.rankingStore }
+    );
+    assert.equal(certRes.status, 403);
+    assert.equal(certRes.body.error.code, 'DEMO_CERTIFICATE_FORBIDDEN');
+
+    const rankRes = await handleUpdateRankingPreferences(
+      makeReq('POST', { cookie: demoCookie, headers: prodHeaders }),
+      JSON.stringify({ publicRankingOptIn: true }),
+      { bff: crossInstanceBff, rankingStore: prodOn.rankingStore }
+    );
+    assert.equal(rankRes.status, 403);
+    assert.equal(rankRes.body.error.code, 'DEMO_LEADERBOARD_FORBIDDEN');
+
+    // Demo submission never gets tier3_verified even in production
+    const demoSub = await handleCreateSubmission(
+      makeReq('POST', { cookie: demoCookie, headers: prodHeaders }),
+      JSON.stringify({ slug: 'balanced-brackets', sourceCode: 'def solve(s): return True' }),
+      { bff: crossInstanceBff, rankingStore: prodOn.rankingStore, skipJudge: true }
+    );
+    assert.equal(demoSub.status, 202);
+    assert.notEqual(demoSub.body.submission.evidenceTier, 'tier3_verified');
+
+    // 7. Logout clears Secure demo cookie
+    const logout = await handleAuthLogout(makeReq('POST', { cookie: demoCookie, headers: prodHeaders }), crossInstanceBff);
+    assert.equal(logout.status, 200);
+    const clearedDemo = logout.headers['Set-Cookie'].find((c) => c.startsWith(`${DEMO_SESSION_COOKIE_NAME}=`));
+    assert.match(clearedDemo, /Max-Age=0/i);
+    assert.match(clearedDemo, /Secure/i);
+
+    // 8. Rate limiting blocks excessive demo minting per IP
+    const rlRuntime = setupRuntime({ isProd: true, demoEnabled: true, configured: false });
+    let lastStatus = 200;
+    let lastCode = '';
+    for (let i = 0; i < 22; i += 1) {
+      const r = await handleAuthEnterDemo(makeReq('POST', { headers: prodHeaders, ip: '198.51.100.7' }), rlRuntime.bff);
+      lastStatus = r.status;
+      lastCode = r.body?.error?.code || '';
+    }
+    assert.equal(lastStatus, 429);
+    assert.equal(lastCode, 'DEMO_RATE_LIMIT');
   });
 
   it('resolves brand logo destinations cleanly across unauthenticated, authenticated, and demo states', () => {

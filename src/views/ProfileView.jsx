@@ -156,7 +156,7 @@ export function ProfileView({
   const canShowSessionExit = Boolean(onLogout && (isRealSession || isDemoSession));
   const sessionExitLabel = isDemoSession
     ? isAr
-      ? 'خروج من الحساب التجريبي'
+      ? 'الخروج من الحساب التجريبي'
       : 'Exit Demo Account'
     : isAr
     ? 'تسجيل الخروج'

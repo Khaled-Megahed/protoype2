@@ -31,16 +31,16 @@ export function getBffRuntime(env = process.env) {
   const supabaseUrl = String(env.SUPABASE_URL || '').trim();
   const supabaseAnonKey = String(env.SUPABASE_ANON_KEY || '').trim();
 
-  const demoEnabled = authConfig.isProd ? false : isDemoAccountAllowed(env);
+  const demoEnabled = isDemoAccountAllowed(env);
 
-  // Production fail-closed guard
+  // Production fail-closed guard for real Supabase Auth (demo access remains governed by demoEnabled)
   if (!authConfig.ok && authConfig.isProd) {
     cachedRuntime = {
       configured: false,
       authEnabled: authConfig.authEnabled,
       authConfig,
       authMode: authConfig.mode,
-      demoEnabled: false,
+      demoEnabled,
       demoSessionStore: defaultDemoSessionStore,
       isProd: true,
       env,

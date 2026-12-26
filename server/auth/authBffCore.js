@@ -17,7 +17,6 @@ import {
 } from './demoSession.js';
 
 function resolveDemoFlag(deps) {
-  if (deps?.isProd) return false;
   return typeof deps?.demoEnabled === 'boolean'
     ? deps.demoEnabled
     : isDemoAccountAllowed(deps?.env || process.env);
@@ -236,7 +235,7 @@ export async function handleAuthRegister(req, rawBody, deps) {
       authMode: deps.authMode,
       quota,
     },
-    { 'Set-Cookie': !isProd && hadDemoCookie ? [created.cookie, clearDemoCookie] : created.cookie }
+    { 'Set-Cookie': hadDemoCookie ? [created.cookie, clearDemoCookie] : created.cookie }
   );
 }
 
@@ -305,7 +304,7 @@ export async function handleAuthLogin(req, rawBody, deps) {
       authMode: deps.authMode,
       quota,
     },
-    { 'Set-Cookie': !isProd && hadDemoCookie ? [created.cookie, clearDemoCookie] : created.cookie }
+    { 'Set-Cookie': hadDemoCookie ? [created.cookie, clearDemoCookie] : created.cookie }
   );
 }
 
@@ -444,7 +443,7 @@ export async function handleAuthSession(req, deps) {
   const demoEnabled = resolveDemoFlag(deps);
 
   if (!deps?.configured) {
-    if (!deps?.isProd && demoEnabled) {
+    if (demoEnabled) {
       const demo = resolveActiveDemoSession(req, deps);
       if (demo) {
         return jsonReply(200, {
@@ -480,7 +479,7 @@ export async function handleAuthSession(req, deps) {
 
   const check = await requireAuthenticatedSession(req, deps);
   if (!check.ok) {
-    if (!deps?.isProd && demoEnabled) {
+    if (demoEnabled) {
       const demo = resolveActiveDemoSession(req, deps);
       if (demo) {
         return jsonReply(
@@ -624,7 +623,7 @@ export async function handleAuthLogout(req, deps) {
       isDemoSession: false,
       loggedOut: true,
     },
-    { 'Set-Cookie': !isProd && hadDemoCookie ? [buildClearSessionCookie({ isProd }), clearDemoCookie] : buildClearSessionCookie({ isProd }) }
+    { 'Set-Cookie': hadDemoCookie ? [buildClearSessionCookie({ isProd }), clearDemoCookie] : buildClearSessionCookie({ isProd }) }
   );
 }
 

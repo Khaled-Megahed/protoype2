@@ -189,6 +189,15 @@ export async function handleUpdateRankingPreferences(req, rawBody, deps = {}) {
   const principal = await resolveServerPrincipal(req, deps.bff, { parsedBody: parsed.data });
   if (!principal.ok) return jsonReply(principal.status, principal.body, principal.headers);
 
+  if ((principal.isDemoSession || principal.authProvider === 'demo') && parsed.data?.publicRankingOptIn === true) {
+    return jsonReply(403, {
+      error: {
+        code: 'DEMO_LEADERBOARD_FORBIDDEN',
+        message: 'Temporary demo accounts cannot opt into official public rankings.',
+      },
+    });
+  }
+
   for (const field of FORBIDDEN_CLIENT_FIELDS) {
     if (field in (parsed.data || {})) {
       return jsonReply(400, {
