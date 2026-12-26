@@ -12,6 +12,7 @@ dist
 dist-ssr
 public/pyodide
 .simular-dev-data/
+.vercel
 .env
 .env.*
 !.env.example

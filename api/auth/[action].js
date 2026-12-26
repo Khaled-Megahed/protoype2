@@ -10,7 +10,31 @@ import { handleAuthEnterDemo } from '../../server/auth/demoSession.js';
 import { getBffRuntime, readRequestBody, sendBffReply } from '../../server/bffRuntime.js';
 
 export default async function handler(req, res) {
-  const action = String(req.query?.action || (req.url || '').split('?')[0].split('/').pop() || '').trim();
+  const parsedUrl = new URL(req.url || '/', 'http://127.0.0.1');
+  const action = String(req.query?.action || parsedUrl.pathname.split('/').pop() || '').trim();
+  const retiredFlag = String(
+    Array.isArray(req.query?.__retired)
+      ? req.query.__retired[0]
+      : (req.query?.__retired ?? parsedUrl.searchParams.get('__retired') ?? '')
+  ).trim();
+  const isRetiredGuest =
+    parsedUrl.pathname === '/api/guest' ||
+    parsedUrl.pathname.startsWith('/api/guest/') ||
+    (action === 'guest-retired' && retiredFlag === 'guest');
+
+  if (isRetiredGuest) {
+    return sendBffReply(res, {
+      status: 410,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      body: {
+        error: {
+          code: 'GUEST_MODE_RETIRED',
+          message: 'Guest session endpoint has been retired. Use /api/auth/session.',
+        },
+      },
+    });
+  }
+
   const runtime = getBffRuntime();
 
   try {

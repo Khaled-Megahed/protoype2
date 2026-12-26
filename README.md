@@ -59,6 +59,7 @@ Configure server-side variables in your deployment environment or `.env.local` (
 - **Supabase SQL migrations:** For a fresh Supabase database, apply `supabase/migrations/0001..0005*.sql` in numerical order (`0004_guest_sessions_ephemeral.sql` is optional cloud guest storage).
 - **Pyodide runtime assets:** `public/pyodide/` is intentionally ignored in Git and synced automatically from `node_modules/pyodide` by `scripts/sync-pyodide.mjs` during `npm install`, `npm run dev`, and `npm run build` (copied into `dist/pyodide/`).
 - **Standalone execution & judge services:** `execution-service/` and `judge-service/` are optional Node.js + Docker microservices for remote sandboxed Python execution and authoritative Arena judging.
+- **Vercel Hobby deployment (`10` functions):** API entrypoints under `api/` are consolidated to **10** Serverless Functions (`<= 12` Hobby limit) with modular handlers in `server/http/` and explicit rewrites in `vercel.json` for `/api/simo-gemini/status`, `/api/workspaces/:workspaceId`, and retired `/api/guest/:path*`.
 
 ## Known Limitations
 

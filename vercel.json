@@ -16,7 +16,19 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|pyodide/|assets/|favicon\\.svg).*)",
+      "source": "/api/simo-gemini/status",
+      "destination": "/api/simo-gemini?__simoAction=status"
+    },
+    {
+      "source": "/api/workspaces/:workspaceId",
+      "destination": "/api/workspaces?__workspaceId=:workspaceId"
+    },
+    {
+      "source": "/api/guest/:path*",
+      "destination": "/api/auth/guest-retired?__retired=guest"
+    },
+    {
+      "source": "/((?!api(?:/|$)|pyodide/|assets/|favicon\\.svg).*)",
       "destination": "/index.html"
     }
   ]

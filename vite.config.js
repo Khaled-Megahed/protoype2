@@ -277,7 +277,11 @@ function simularBffPlugin() {
           return sendBffReply(res, await handleUpdateProfile(req, await readRequestBody(req, 16 * 1024), { bff }));
         }
 
-        next();
+        return sendBffReply(res, {
+          status: 404,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+          body: { error: { code: 'NOT_FOUND', message: 'Unknown API route.' } },
+        });
       } catch (err) {
         return sendBffReply(res, {
           status: err?.code === 'PAYLOAD_TOO_LARGE' ? 413 : 500,
