@@ -26,14 +26,14 @@ describe('Phase C Regressions: UX-06, UX-08, UX-10 & Phase B Follow-Ups', () => 
 
     const wsSrc = fs.readFileSync('src/views/FreeWorkspaceView.jsx', 'utf8');
     assert.equal(
-      wsSrc.includes('<StepExplanation currentEvent={activeQueueEvent} hasExecuted={true} lang={lang} componentType="queue" />'),
-      true,
-      'FreeWorkspaceView must pass componentType="queue" for Queue'
+      wsSrc.includes('buildExplanation'),
+      false,
+      'FreeWorkspaceView pure sandbox must not import or invoke buildExplanation'
     );
     assert.equal(
-      wsSrc.includes('<StepExplanation currentEvent={activeStackEvent} hasExecuted={true} lang={lang} componentType="stack" />'),
-      true,
-      'FreeWorkspaceView must pass componentType="stack" for Stack'
+      wsSrc.includes('StepExplanation'),
+      false,
+      'FreeWorkspaceView pure sandbox must not render StepExplanation'
     );
 
     const studySrc = fs.readFileSync('src/views/LessonStudyView.jsx', 'utf8');
@@ -64,14 +64,11 @@ describe('Phase C Regressions: UX-06, UX-08, UX-10 & Phase B Follow-Ups', () => 
 
   it('uses adaptive Monaco sizing with ResizeObserver and layoutSignal without hardcoding 360px (UX-08)', () => {
     const arenaWs = fs.readFileSync('src/components/arena/ArenaProblemWorkspace.jsx', 'utf8');
-    const ideSrc = fs.readFileSync('src/views/ContainerIdeView.jsx', 'utf8');
     const codeEditorSrc = fs.readFileSync('src/components/CodeEditor.jsx', 'utf8');
     const css = fs.readFileSync('src/styles/layouts.css', 'utf8');
 
     assert.equal(arenaWs.includes('height: 360'), false, 'Arena must not hardcode height: 360');
-    assert.equal(ideSrc.includes('height: 360'), false, 'IDE must not hardcode height: 360');
     assert.equal(arenaWs.includes('className="workspace-editor-shell"'), true);
-    assert.equal(ideSrc.includes('className="workspace-editor-shell"'), true);
 
     assert.equal(codeEditorSrc.includes('new ResizeObserver'), true);
     assert.equal(codeEditorSrc.includes('layoutSignal'), true);
@@ -80,37 +77,17 @@ describe('Phase C Regressions: UX-06, UX-08, UX-10 & Phase B Follow-Ups', () => 
     assert.equal(css.includes('clamp(440px, calc(100dvh - 280px), 740px)'), true);
   });
 
-  it('provides adaptive single-column tabbed panes at <=1023px while keeping editors mounted (UX-06)', () => {
+  it('provides adaptive single-column tabbed panes at <=1023px while keeping Arena editor mounted (UX-06)', () => {
     const arenaWs = fs.readFileSync('src/components/arena/ArenaProblemWorkspace.jsx', 'utf8');
-    const ideSrc = fs.readFileSync('src/views/ContainerIdeView.jsx', 'utf8');
-    const termSrc = fs.readFileSync('src/components/ide/IdeTerminalPanel.jsx', 'utf8');
     const css = fs.readFileSync('src/styles/layouts.css', 'utf8');
 
     assert.equal(css.includes('.arena-split-grid'), true);
-    assert.equal(css.includes('.ide-split-grid'), true);
     assert.equal(css.includes('.workspace-pane-tabs'), true);
     assert.equal(css.includes('@media (max-width: 1023px)'), true);
     assert.equal(css.includes('.is-pane-hidden'), true);
 
-    // Mounted panes preserve Monaco model/content across tab switches & terminal toggles
+    // Mounted panes preserve Monaco model/content across tab switches
     assert.equal(arenaWs.includes('className="arena-split-grid"'), true);
     assert.equal(arenaWs.includes('is-pane-hidden'), true);
-    assert.equal(ideSrc.includes('ide-split-grid'), true);
-    assert.equal(ideSrc.includes('handleToggleTerminal'), true);
-    assert.equal(termSrc.includes('ide-terminal-panel'), true);
-    assert.equal(termSrc.includes('ide-terminal-output'), true);
-    assert.equal(termSrc.includes('onToggleCollapse'), true);
-  });
-
-  it('tightens WorkspaceModeSwitcher to fit its content on desktop while staying full-width on narrow mobile', () => {
-    const switcherSrc = fs.readFileSync('src/components/workspace/WorkspaceModeSwitcher.jsx', 'utf8');
-    const css = fs.readFileSync('src/styles/layouts.css', 'utf8');
-
-    assert.equal(switcherSrc.includes('ws-mode-switcher'), true);
-    assert.equal(switcherSrc.includes("handleSelect('workspace')"), true);
-    assert.equal(switcherSrc.includes("handleSelect('ide')"), true);
-    assert.equal(css.includes('.ws-mode-switcher'), true);
-    assert.equal(css.includes('width: fit-content;'), true);
-    assert.equal(css.includes('align-self: flex-start;'), true);
   });
 });

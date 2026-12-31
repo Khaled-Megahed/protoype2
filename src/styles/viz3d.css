@@ -1,0 +1,1471 @@
+/* ==========================================================================
+   SIMULAR viz3d — Studio 3D Isometric Material Tokens & Open Canvas Styling
+   Light: "ورق المخطوط" (Warm Parchment, Deep Nile Teal, Astrolabe Brass)
+   Dark:  "حِبر المخطوط" (Warm Obsidian, Luminous Teal, Burnished Brass)
+   ========================================================================== */
+
+:root,
+[data-theme='light'] {
+  --v3d-stage-bg: #f6f1e7;
+  --v3d-spotlight-a: rgba(255, 253, 248, 0.92);
+  --v3d-spotlight-b: rgba(247, 241, 230, 0.42);
+  --v3d-spotlight-c: rgba(242, 235, 223, 0);
+  --v3d-grid-line: rgba(15, 82, 87, 0.068);
+  --v3d-shadow-color: #6b4928;
+  --v3d-outline: #26211c;
+  --v3d-outline-soft: rgba(38, 33, 28, 0.28);
+  --v3d-crease: rgba(90, 65, 35, 0.24);
+  --v3d-bevel: rgba(255, 255, 255, 0.8);
+  --v3d-hatch-ink: rgba(22, 33, 39, 0.12);
+  --v3d-flow-ink: #0f5257;
+  --v3d-wire-rail: rgba(15, 82, 87, 0.34);
+  --v3d-plinth-outline: rgba(122, 102, 80, 0.42);
+  --v3d-pin-metal: #c4bab0;
+  --v3d-pin-metal-dark: #8e8376;
+
+  /* Coaster / Pedestal (Warm Walnut & Ceramic) */
+  --v3d-wood-top-a: #e8dac4;
+  --v3d-wood-top-b: #d5c1a3;
+  --v3d-wood-side-a: #9f815c;
+  --v3d-wood-side-b: #c7a980;
+  --v3d-wood-side-c: #886c4b;
+  --v3d-wood-outline: rgba(92, 68, 42, 0.48);
+
+  /* Stanchions & Velvet Rope */
+  --v3d-brass-a: #a47022;
+  --v3d-brass-hi: #f2cf84;
+  --v3d-brass-mid: #c88d31;
+  --v3d-brass-lo: #7a5116;
+  --v3d-rope-color: #b54534;
+
+  /* Ceramic Plates (5 Artisan Glaze Palettes) */
+  --v3d-plate-outline: rgba(68, 56, 42, 0.46);
+  --v3d-plate-foot: #d8cfc0;
+  --v3d-plate-stamp-bg: rgba(255, 252, 246, 0.94);
+
+  /* Palette 0: Deep Nile Ivory & Teal Rim */
+  --v3d-plate-0-bounce: #dde9e8;
+  --v3d-plate-0-key: #ffffff;
+  --v3d-plate-0-mid: #e6dfd2;
+  --v3d-plate-0-deep: #bfb7a7;
+  --v3d-plate-0-rim-a: #fcfaf5;
+  --v3d-plate-0-rim-b: #eae4d8;
+  --v3d-plate-0-well-dark: #d8d1c2;
+  --v3d-plate-0-well-mid: #f3eee4;
+  --v3d-plate-0-well-lit: #ffffff;
+  --v3d-plate-0-accent: #0f5257;
+  --v3d-plate-0-ink: #12292d;
+
+  /* Palette 1: Celadon Sage Porcelain */
+  --v3d-plate-1-bounce: #d2e7df;
+  --v3d-plate-1-key: #f6fbf8;
+  --v3d-plate-1-mid: #cee2d8;
+  --v3d-plate-1-deep: #96b9ab;
+  --v3d-plate-1-rim-a: #f0f9f5;
+  --v3d-plate-1-rim-b: #d6eae1;
+  --v3d-plate-1-well-dark: #b6d2c6;
+  --v3d-plate-1-well-mid: #e2f2eb;
+  --v3d-plate-1-well-lit: #f9fcfa;
+  --v3d-plate-1-accent: #1b8b67;
+  --v3d-plate-1-ink: #0f3829;
+
+  /* Palette 2: Terracotta Cream Glaze */
+  --v3d-plate-2-bounce: #f3ddd4;
+  --v3d-plate-2-key: #fff8f5;
+  --v3d-plate-2-mid: #ecd2c7;
+  --v3d-plate-2-deep: #c99d8b;
+  --v3d-plate-2-rim-a: #fdf3ee;
+  --v3d-plate-2-rim-b: #f1dcd2;
+  --v3d-plate-2-well-dark: #dfc0b2;
+  --v3d-plate-2-well-mid: #f7e7e0;
+  --v3d-plate-2-well-lit: #fffaf7;
+  --v3d-plate-2-accent: #c24b2c;
+  --v3d-plate-2-ink: #4a1e12;
+
+  /* Palette 3: Astrolabe Brass & Sandstone */
+  --v3d-plate-3-bounce: #f4e6cc;
+  --v3d-plate-3-key: #fffbf2;
+  --v3d-plate-3-mid: #e8d5b3;
+  --v3d-plate-3-deep: #bfa273;
+  --v3d-plate-3-rim-a: #fcf4e3;
+  --v3d-plate-3-rim-b: #efe0c1;
+  --v3d-plate-3-well-dark: #dac39b;
+  --v3d-plate-3-well-mid: #f5ebd5;
+  --v3d-plate-3-well-lit: #fffcf4;
+  --v3d-plate-3-accent: #b5741e;
+  --v3d-plate-3-ink: #3c2608;
+
+  /* Palette 4: Soft Slate Ceramic */
+  --v3d-plate-4-bounce: #dfe6ec;
+  --v3d-plate-4-key: #f9fbfc;
+  --v3d-plate-4-mid: #d6dde4;
+  --v3d-plate-4-deep: #a5b0ba;
+  --v3d-plate-4-rim-a: #f2f5f8;
+  --v3d-plate-4-rim-b: #dde3e9;
+  --v3d-plate-4-well-dark: #c2cbd4;
+  --v3d-plate-4-well-mid: #e8edf1;
+  --v3d-plate-4-well-lit: #fbfcfd;
+  --v3d-plate-4-accent: #4c6478;
+  --v3d-plate-4-ink: #1e2d39;
+
+  /* Queue Character Tokens */
+  --v3d-person-outline: rgba(34, 28, 22, 0.44);
+  --v3d-pants-a: #3a4650;
+  --v3d-pants-b: #2b353d;
+  --v3d-shoe: #25201b;
+  --v3d-collar: #faf6f0;
+  --v3d-eye: #1d1814;
+  --v3d-pill-bg: rgba(255, 253, 249, 0.96);
+  --v3d-pill-border: rgba(122, 102, 80, 0.45);
+
+  /* 6 Friendly Outfits */
+  --v3d-outfit-0-a: #24868d; --v3d-outfit-0-b: #0f5257; --v3d-outfit-0-c: #093538;
+  --v3d-outfit-1-a: #e17a5f; --v3d-outfit-1-b: #c24b2c; --v3d-outfit-1-c: #8e341c;
+  --v3d-outfit-2-a: #eab560; --v3d-outfit-2-b: #c88224; --v3d-outfit-2-c: #8f5c16;
+  --v3d-outfit-3-a: #45a983; --v3d-outfit-3-b: #1b8b67; --v3d-outfit-3-c: #125d45;
+  --v3d-outfit-4-a: #6a869e; --v3d-outfit-4-b: #48637a; --v3d-outfit-4-c: #2f4354;
+  --v3d-outfit-5-a: #9271c7; --v3d-outfit-5-b: #6d4ca8; --v3d-outfit-5-c: #4b3178;
+
+  /* 4 Warm Skin Tones */
+  --v3d-skin-0-hi: #fde5d1; --v3d-skin-0-mid: #efc4a4; --v3d-skin-0-lo: #d29c77;
+  --v3d-skin-1-hi: #f2cfa9; --v3d-skin-1-mid: #dba87c; --v3d-skin-1-lo: #b88156;
+  --v3d-skin-2-hi: #d8a67f; --v3d-skin-2-mid: #bc835a; --v3d-skin-2-lo: #925e3b;
+  --v3d-skin-3-hi: #b9825c; --v3d-skin-3-mid: #966240; --v3d-skin-3-lo: #6f452b;
+
+  /* 4 Hair Tones */
+  --v3d-hair-0-a: #3b2d24; --v3d-hair-0-b: #1e1611;
+  --v3d-hair-1-a: #6f4628; --v3d-hair-1-b: #432815;
+  --v3d-hair-2-a: #2b292c; --v3d-hair-2-b: #151416;
+  --v3d-hair-3-a: #9e6b37; --v3d-hair-3-b: #6a421e;
+
+  /* Standard Block Materials */
+  --v3d-plinth-top-a: #fbf8f2; --v3d-plinth-top-b: #eee6d9;
+  --v3d-plinth-left-a: #e2d7c6; --v3d-plinth-left-b: #cfc2ae;
+  --v3d-plinth-right-a: #cfc1ab; --v3d-plinth-right-b: #bfb09a;
+  --v3d-plinth-ink: #162127;
+
+  --v3d-chip-top-a: #334047; --v3d-chip-top-b: #1f282d;
+  --v3d-chip-left-a: #1a2328; --v3d-chip-left-b: #12181b;
+  --v3d-chip-right-a: #131a1d; --v3d-chip-right-b: #0d1215;
+  --v3d-chip-ink: #f4efe6;
+
+  --v3d-neutral-top-a: #ffffff; --v3d-neutral-top-b: #f3ede2;
+  --v3d-neutral-left-a: #e4dac9; --v3d-neutral-left-b: #d0c3ae;
+  --v3d-neutral-right-a: #cfc2ad; --v3d-neutral-right-b: #bdb09b;
+  --v3d-neutral-ink: #162127;
+
+  --v3d-brand-top-a: #1f8288; --v3d-brand-top-b: #0f5257;
+  --v3d-brand-left-a: #0d4b50; --v3d-brand-left-b: #093538;
+  --v3d-brand-right-a: #093538; --v3d-brand-right-b: #072a2d;
+  --v3d-brand-ink: #ffffff;
+
+  --v3d-push-top-a: #32ab82; --v3d-push-top-b: #1b8b67;
+  --v3d-push-left-a: #16795a; --v3d-push-left-b: #105841;
+  --v3d-push-right-a: #105a43; --v3d-push-right-b: #0c4734;
+  --v3d-push-ink: #ffffff;
+
+  --v3d-pop-top-a: #e3795b; --v3d-pop-top-b: #cf5534;
+  --v3d-pop-left-a: #b84426; --v3d-pop-left-b: #8f321a;
+  --v3d-pop-right-a: #8f321a; --v3d-pop-right-b: #742815;
+  --v3d-pop-ink: #ffffff;
+
+  --v3d-signal-top-a: #ebb55e; --v3d-signal-top-b: #c88224;
+  --v3d-signal-left-a: #b0711c; --v3d-signal-left-b: #845312;
+  --v3d-signal-right-a: #845312; --v3d-signal-right-b: #6a420d;
+  --v3d-signal-ink: #1e1608;
+
+  --v3d-dim-top-a: #ece6dc; --v3d-dim-top-b: #ded7ca;
+  --v3d-dim-left-a: #cfc6b8; --v3d-dim-left-b: #beb5a6;
+  --v3d-dim-right-a: #bbb2a3; --v3d-dim-right-b: #aaa193;
+  --v3d-dim-ink: #5e6b73;
+
+  --v3d-error-top-a: #df5b6b; --v3d-error-top-b: #c93347;
+  --v3d-error-left-a: #a82537; --v3d-error-left-b: #7d1b28;
+  --v3d-error-right-a: #7d1b28; --v3d-error-right-b: #641520;
+  --v3d-error-ink: #ffffff;
+
+  /* Callout Pin Tokens */
+  --v3d-pin-brand-bg: #0f5257; --v3d-pin-brand-stroke: #0b3f43; --v3d-pin-brand-fg: #ffffff;
+  --v3d-pin-push-bg: #1b8b67; --v3d-pin-push-stroke: #13684c; --v3d-pin-push-fg: #ffffff;
+  --v3d-pin-pop-bg: #cf5534; --v3d-pin-pop-stroke: #9b381e; --v3d-pin-pop-fg: #ffffff;
+  --v3d-pin-signal-bg: #c88224; --v3d-pin-signal-stroke: #935c14; --v3d-pin-signal-fg: #ffffff;
+  --v3d-pin-error-bg: #c93347; --v3d-pin-error-stroke: #8b1e2d; --v3d-pin-error-fg: #ffffff;
+}
+
+[data-theme='dark'] {
+  --v3d-stage-bg: #14110e;
+  --v3d-spotlight-a: rgba(48, 41, 34, 0.72);
+  --v3d-spotlight-b: rgba(29, 25, 20, 0.34);
+  --v3d-spotlight-c: rgba(20, 17, 14, 0);
+  --v3d-grid-line: rgba(217, 155, 60, 0.075);
+  --v3d-shadow-color: #000000;
+  --v3d-outline: #0c0a08;
+  --v3d-outline-soft: rgba(255, 239, 214, 0.14);
+  --v3d-crease: rgba(0, 0, 0, 0.45);
+  --v3d-bevel: rgba(255, 244, 224, 0.4);
+  --v3d-hatch-ink: rgba(255, 240, 214, 0.12);
+  --v3d-flow-ink: #4dbab2;
+  --v3d-wire-rail: rgba(217, 155, 60, 0.4);
+  --v3d-plinth-outline: rgba(217, 195, 165, 0.22);
+  --v3d-pin-metal: #a89f92;
+  --v3d-pin-metal-dark: #6f665c;
+
+  /* Coaster */
+  --v3d-wood-top-a: #3b3127;
+  --v3d-wood-top-b: #2b231b;
+  --v3d-wood-side-a: #1e1812;
+  --v3d-wood-side-b: #3a2f24;
+  --v3d-wood-side-c: #17120e;
+  --v3d-wood-outline: rgba(217, 155, 60, 0.28);
+
+  /* Stanchions & Velvet Rope */
+  --v3d-brass-a: #8c6120;
+  --v3d-brass-hi: #f2cf84;
+  --v3d-brass-mid: #c88d31;
+  --v3d-brass-lo: #4a310c;
+  --v3d-rope-color: #d65f48;
+
+  /* Ceramic Plates (Warm Lit Stoneware in Dark Mode) */
+  --v3d-plate-outline: rgba(255, 240, 214, 0.18);
+  --v3d-plate-foot: #26211c;
+  --v3d-plate-stamp-bg: rgba(24, 20, 16, 0.92);
+
+  --v3d-plate-0-bounce: #334d4d; --v3d-plate-0-key: #5d8f8e; --v3d-plate-0-mid: #3a6465; --v3d-plate-0-deep: #1f393b;
+  --v3d-plate-0-rim-a: #e8f1ef; --v3d-plate-0-rim-b: #c7dad6;
+  --v3d-plate-0-well-dark: #9dbcb8; --v3d-plate-0-well-mid: #d3e4e1; --v3d-plate-0-well-lit: #f1f7f6;
+  --v3d-plate-0-accent: #45bbb2; --v3d-plate-0-ink: #0f2627;
+
+  --v3d-plate-1-bounce: #2b4a3d; --v3d-plate-1-key: #529c7e; --v3d-plate-1-mid: #316f56; --v3d-plate-1-deep: #1b4232;
+  --v3d-plate-1-rim-a: #e3f4ec; --v3d-plate-1-rim-b: #c0dfd0;
+  --v3d-plate-1-well-dark: #96c4af; --v3d-plate-1-well-mid: #cde7db; --v3d-plate-1-well-lit: #edf7f2;
+  --v3d-plate-1-accent: #53c394; --v3d-plate-1-ink: #0c2b1e;
+
+  --v3d-plate-2-bounce: #523026; --v3d-plate-2-key: #c96f55; --v3d-plate-2-mid: #964933; --v3d-plate-2-deep: #5e2a1b;
+  --v3d-plate-2-rim-a: #f7e9e4; --v3d-plate-2-rim-b: #e2c5ba;
+  --v3d-plate-2-well-dark: #caa395; --v3d-plate-2-well-mid: #ebd4cb; --v3d-plate-2-well-lit: #faf2ef;
+  --v3d-plate-2-accent: #e87e62; --v3d-plate-2-ink: #38140b;
+
+  --v3d-plate-3-bounce: #4d3d24; --v3d-plate-3-key: #d19b47; --v3d-plate-3-mid: #9e712a; --v3d-plate-3-deep: #634517;
+  --v3d-plate-3-rim-a: #f7eedc; --v3d-plate-3-rim-b: #e2d0ad;
+  --v3d-plate-3-well-dark: #c9b081; --v3d-plate-3-well-mid: #ebe0c7; --v3d-plate-3-well-lit: #fbf6ea;
+  --v3d-plate-3-accent: #eab765; --v3d-plate-3-ink: #2c1b04;
+
+  --v3d-plate-4-bounce: #333c44; --v3d-plate-4-key: #73889b; --v3d-plate-4-mid: #4e6172; --v3d-plate-4-deep: #2c3844;
+  --v3d-plate-4-rim-a: #e8eef2; --v3d-plate-4-rim-b: #c9d5df;
+  --v3d-plate-4-well-dark: #a6b7c5; --v3d-plate-4-well-mid: #d3dde5; --v3d-plate-4-well-lit: #f2f6f9;
+  --v3d-plate-4-accent: #8cb2cf; --v3d-plate-4-ink: #17232e;
+
+  /* Queue Characters */
+  --v3d-person-outline: rgba(12, 10, 8, 0.72);
+  --v3d-pants-a: #47535e;
+  --v3d-pants-b: #323b44;
+  --v3d-shoe: #1d1915;
+  --v3d-collar: #ede6da;
+  --v3d-eye: #1b1612;
+  --v3d-pill-bg: rgba(34, 29, 24, 0.94);
+  --v3d-pill-border: rgba(217, 195, 165, 0.34);
+
+  --v3d-outfit-0-a: #53c7be; --v3d-outfit-0-b: #2e9a92; --v3d-outfit-0-c: #19625d;
+  --v3d-outfit-1-a: #ee896c; --v3d-outfit-1-b: #cf593b; --v3d-outfit-1-c: #8e341c;
+  --v3d-outfit-2-a: #f2c372; --v3d-outfit-2-b: #d99b3c; --v3d-outfit-2-c: #96661f;
+  --v3d-outfit-3-a: #5fd1a1; --v3d-outfit-3-b: #34966e; --v3d-outfit-3-c: #1f6146;
+  --v3d-outfit-4-a: #8aa9c4; --v3d-outfit-4-b: #5c7b96; --v3d-outfit-4-c: #384e61;
+  --v3d-outfit-5-a: #b697e6; --v3d-outfit-5-b: #8561bf; --v3d-outfit-5-c: #563a82;
+
+  --v3d-skin-0-hi: #fde5d1; --v3d-skin-0-mid: #efc4a4; --v3d-skin-0-lo: #cf9770;
+  --v3d-skin-1-hi: #f2cfa9; --v3d-skin-1-mid: #dba87c; --v3d-skin-1-lo: #b47c50;
+  --v3d-skin-2-hi: #d8a67f; --v3d-skin-2-mid: #bc835a; --v3d-skin-2-lo: #8d5836;
+  --v3d-skin-3-hi: #b9825c; --v3d-skin-3-mid: #966240; --v3d-skin-3-lo: #6a4026;
+
+  --v3d-hair-0-a: #4f3d30; --v3d-hair-0-b: #261c15;
+  --v3d-hair-1-a: #8a5832; --v3d-hair-1-b: #523219;
+  --v3d-hair-2-a: #3b393d; --v3d-hair-2-b: #1e1d20;
+  --v3d-hair-3-a: #b87e42; --v3d-hair-3-b: #7a4e22;
+
+  /* Standard Blocks */
+  --v3d-plinth-top-a: #2f2822; --v3d-plinth-top-b: #221d18;
+  --v3d-plinth-left-a: #1d1814; --v3d-plinth-left-b: #15120e;
+  --v3d-plinth-right-a: #15120e; --v3d-plinth-right-b: #100e0b;
+  --v3d-plinth-ink: #f4efe6;
+
+  --v3d-chip-top-a: #404f57; --v3d-chip-top-b: #273238;
+  --v3d-chip-left-a: #1e272c; --v3d-chip-left-b: #141a1d;
+  --v3d-chip-right-a: #141a1d; --v3d-chip-right-b: #0d1214;
+  --v3d-chip-ink: #f4efe6;
+
+  --v3d-neutral-top-a: #423a32; --v3d-neutral-top-b: #322c25;
+  --v3d-neutral-left-a: #28231d; --v3d-neutral-left-b: #1d1915;
+  --v3d-neutral-right-a: #1d1915; --v3d-neutral-right-b: #161310;
+  --v3d-neutral-ink: #f4efe6;
+
+  --v3d-brand-top-a: #48c0b7; --v3d-brand-top-b: #2c968e;
+  --v3d-brand-left-a: #217b75; --v3d-brand-left-b: #165652;
+  --v3d-brand-right-a: #165652; --v3d-brand-right-b: #10423f;
+  --v3d-brand-ink: #0f1615;
+
+  --v3d-push-top-a: #58c99a; --v3d-push-top-b: #34966e;
+  --v3d-push-left-a: #287a59; --v3d-push-left-b: #1b563e;
+  --v3d-push-right-a: #1b563e; --v3d-push-right-b: #14412f;
+  --v3d-push-ink: #0d1b15;
+
+  --v3d-pop-top-a: #ec8366; --v3d-pop-top-b: #cf593b;
+  --v3d-pop-left-a: #aa432a; --v3d-pop-left-b: #7d2e1b;
+  --v3d-pop-right-a: #7d2e1b; --v3d-pop-right-b: #632415;
+  --v3d-pop-ink: #1a0b07;
+
+  --v3d-signal-top-a: #eebc6a; --v3d-signal-top-b: #d99b3c;
+  --v3d-signal-left-a: #b88029; --v3d-signal-left-b: #885d1b;
+  --v3d-signal-right-a: #885d1b; --v3d-signal-right-b: #6b4914;
+  --v3d-signal-ink: #1b1306;
+
+  --v3d-dim-top-a: #2d2721; --v3d-dim-top-b: #241f1a;
+  --v3d-dim-left-a: #1e1a15; --v3d-dim-left-b: #16130f;
+  --v3d-dim-right-a: #16130f; --v3d-dim-right-b: #110e0c;
+  --v3d-dim-ink: #8a8175;
+
+  --v3d-error-top-a: #ed7c89; --v3d-error-top-b: #c94857;
+  --v3d-error-left-a: #a43441; --v3d-error-left-b: #78232d;
+  --v3d-error-right-a: #78232d; --v3d-error-right-b: #5e1b23;
+  --v3d-error-ink: #1c080a;
+
+  --v3d-pin-brand-bg: #3aa69e; --v3d-pin-brand-stroke: #19625d; --v3d-pin-brand-fg: #0e1615;
+  --v3d-pin-push-bg: #48b084; --v3d-pin-push-stroke: #1f6146; --v3d-pin-push-fg: #0d1b15;
+  --v3d-pin-pop-bg: #df6b4d; --v3d-pin-pop-stroke: #8a3420; --v3d-pin-pop-fg: #1a0b07;
+  --v3d-pin-signal-bg: #d99b3c; --v3d-pin-signal-stroke: #96661f; --v3d-pin-signal-fg: #1a1205;
+  --v3d-pin-error-bg: #e56b78; --v3d-pin-error-stroke: #852833; --v3d-pin-error-fg: #1c080a;
+}
+
+/* ==========================================================================
+   Open Studio 3D Stage & Minimal Floating Corner HUD
+   ========================================================================== */
+.v3d-stage {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--v3d-stage-bg);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.v3d-viewport {
+  position: relative;
+  width: 100%;
+  min-height: clamp(290px, 44dvh, 430px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--v3d-stage-bg);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  overflow: hidden;
+}
+
+.v3d-stage.is-compact .v3d-viewport {
+  min-height: clamp(210px, 31dvh, 285px);
+}
+
+.v3d-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.v3d-hud {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.v3d-hud-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+  min-width: 0;
+}
+
+.v3d-cam-controls {
+  gap: 4px;
+}
+
+.v3d-cam-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-header);
+  backdrop-filter: blur(8px);
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color var(--studio-dur-fast, 140ms) var(--studio-ease, ease),
+    color var(--studio-dur-fast, 140ms) var(--studio-ease, ease),
+    background-color var(--studio-dur-fast, 140ms) var(--studio-ease, ease);
+}
+
+.v3d-cam-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+  background: var(--bg-surface);
+}
+
+.v3d-cam-btn:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.v3d-cam-btn--icon {
+  padding-inline: 6px;
+}
+
+.v3d-cam-deg {
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  transition:
+    border-color var(--studio-dur-fast, 140ms) var(--studio-ease, ease),
+    color var(--studio-dur-fast, 140ms) var(--studio-ease, ease);
+}
+
+.v3d-svg {
+  width: 100%;
+  height: auto;
+  max-height: clamp(300px, 46dvh, 445px);
+  display: block;
+  overflow: visible;
+}
+
+.v3d-stage.is-compact .v3d-svg {
+  max-height: clamp(220px, 33dvh, 295px);
+}
+
+/* Interactive Objects (Plates, People, Array Tiles) */
+.v3d-interactive,
+.v3d-prism.is-interactive {
+  cursor: pointer;
+  outline: none;
+}
+
+.v3d-interactive:hover,
+.v3d-prism.is-interactive:hover {
+  filter: brightness(1.035);
+}
+
+.v3d-interactive:focus-visible,
+.v3d-prism.is-interactive:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 6px var(--accent-signal-fill));
+}
+
+/* Crisp Studio Typography inside SVG */
+.v3d-plate-value {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.v3d-plate-stamp-text {
+  font-family: var(--font-mono);
+  font-size: 10.2px;
+  font-weight: 800;
+  fill: var(--ink-primary);
+}
+
+.v3d-person-value {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  fill: var(--ink-primary);
+}
+
+.v3d-queue-end-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.v3d-queue-end-label.is-front {
+  fill: var(--state-push);
+}
+
+.v3d-queue-end-label.is-rear {
+  fill: var(--brand-primary);
+}
+
+.v3d-apron-index {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  fill: #f4efe6;
+  opacity: 0.92;
+}
+
+.v3d-compare-pill-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  fill: #ffffff;
+}
+
+.v3d-prism-label {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.v3d-prism-sub {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.v3d-index-label {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  fill: var(--ink-muted);
+}
+
+.v3d-station-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  fill: var(--ink-primary);
+}
+
+.v3d-station-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: var(--ink-muted);
+}
+
+.v3d-cpu-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  fill: var(--v3d-chip-ink);
+  letter-spacing: 0.06em;
+}
+
+.v3d-empty-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: var(--ink-muted);
+}
+
+.v3d-more-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--ink-muted);
+}
+
+.v3d-pin-text {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.v3d-wire-rail {
+  stroke: var(--v3d-wire-rail);
+  stroke-width: 1.4;
+}
+
+.v3d-compare-beam {
+  stroke: var(--accent-signal-fill);
+  stroke-width: 1.5;
+}
+
+.v3d-compare-beam.is-found {
+  stroke: var(--state-push);
+  stroke-width: 1.9;
+}
+
+@keyframes v3dDashFlow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.v3d-flow-arrow {
+  stroke: var(--v3d-flow-ink);
+  stroke-width: 1.75;
+  opacity: 0.5;
+}
+
+.v3d-flow-arrow.is-signal {
+  stroke: var(--accent-signal);
+}
+
+.v3d-flow-arrow.is-active {
+  opacity: 0.94;
+  stroke-width: 2.05;
+  animation: v3dDashFlow 0.78s linear infinite;
+}
+
+/* Contextual Click Inspection Pill */
+.v3d-inspect-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  background: var(--studio-dock-bg, var(--bg-surface));
+  border-top: 1px solid var(--brand-primary-border);
+  box-shadow: var(--studio-bevel-top, none);
+  font-size: 0.78rem;
+  color: var(--ink-primary);
+}
+
+.v3d-inspect-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--studio-dur-fast, 140ms) var(--studio-ease, ease),
+    color var(--studio-dur-fast, 140ms) var(--studio-ease, ease);
+}
+
+.v3d-inspect-close:hover {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+.v3d-inspect-close:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+/* CPU Clickable Gantt Strip */
+.v3d-cpu-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--studio-dock-bg, var(--bg-surface));
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: var(--studio-bevel-top, none);
+}
+
+.v3d-cpu-metrics {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.v3d-gantt-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.v3d-gantt-seg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform var(--studio-dur-fast, 140ms) var(--studio-ease, ease),
+    box-shadow var(--studio-dur-fast, 140ms) var(--studio-ease, ease);
+}
+
+.v3d-gantt-seg:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-pill);
+}
+
+.v3d-gantt-seg:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.v3d-gantt-seg:disabled {
+  cursor: default;
+}
+
+.v3d-gantt-seg.is-current {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: -1px;
+}
+
+.v3d-gantt-seg--brand {
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  border-color: var(--brand-primary-border);
+}
+
+.v3d-gantt-seg--push {
+  background: var(--state-push-soft);
+  color: var(--state-push);
+  border-color: var(--state-push-border);
+}
+
+.v3d-gantt-seg--signal {
+  background: var(--accent-signal-soft);
+  color: var(--accent-signal);
+  border-color: var(--accent-signal-border);
+}
+
+.v3d-gantt-seg--pop {
+  background: var(--state-pop-soft);
+  color: var(--state-pop);
+  border-color: var(--state-pop-border);
+}
+
+.v3d-gantt-time {
+  font-size: 0.62rem;
+  opacity: 0.82;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .v3d-flow-arrow.is-active {
+    animation: none;
+  }
+
+  .v3d-gantt-seg:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Responsive (Tablets & Narrow Mobile down to 320px) */
+@media (max-width: 1023px) {
+  .v3d-cam-btn {
+    min-height: 34px;
+  }
+}
+
+@media (max-width: 640px) {
+  .v3d-hud {
+    inset-block-start: 7px;
+    inset-inline: 8px;
+  }
+
+  .v3d-viewport {
+    min-height: 235px;
+    padding-top: 28px;
+  }
+
+  .v3d-svg {
+    max-height: 265px;
+  }
+}
+
+@media (max-width: 360px) {
+  .v3d-viewport {
+    min-height: 215px;
+    padding-top: 30px;
+  }
+
+  .v3d-hud-group {
+    gap: 3px;
+  }
+}
+
+/* ==========================================================================
+   Scalable Smart Viewport: Zoom HUD, Overview Minimap, Grid Mode & Scrubber
+   ========================================================================== */
+.v3d-viewport.is-panning-locked {
+  touch-action: none;
+}
+
+.v3d-viewport.has-overlay {
+  cursor: default;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding-top: 46px;
+}
+
+.v3d-hud-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-header);
+  backdrop-filter: blur(8px);
+}
+
+.v3d-hud-zoom-group .v3d-cam-btn {
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  min-height: 24px;
+  padding: 0 5px;
+}
+
+.v3d-hud-zoom-group .v3d-cam-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.v3d-zoom-val {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  min-width: 34px;
+  text-align: center;
+}
+
+.v3d-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-header);
+  backdrop-filter: blur(8px);
+}
+
+.v3d-mode-btn {
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  min-height: 24px;
+  padding: 0 7px;
+  font-size: 0.69rem;
+}
+
+.v3d-cam-btn.is-active,
+.v3d-mode-btn.is-active {
+  background: var(--brand-primary);
+  color: var(--brand-primary-fg);
+  border-color: var(--brand-primary);
+}
+
+/* Clickable offscreen bound / crowd pills inside SVG */
+.v3d-edge-pill {
+  cursor: pointer;
+  outline: none;
+}
+
+.v3d-edge-pill:hover {
+  filter: brightness(1.06);
+}
+
+.v3d-edge-pill:focus-visible {
+  filter: drop-shadow(0 0 5px var(--accent-signal-fill));
+}
+
+.v3d-edge-pill-text {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Synchronized Overview Minimap */
+.v3d-minimap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 11px 9px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.v3d-minimap-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+}
+
+.v3d-minimap-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.v3d-mm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.v3d-mm-icon-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.v3d-mm-range {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  padding-inline: 4px;
+}
+
+.v3d-mm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: 0.69rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.v3d-mm-chip.is-active,
+.v3d-mm-chip.is-follow.is-on {
+  background: var(--brand-primary-soft);
+  border-color: var(--brand-primary-border);
+  color: var(--brand-primary);
+}
+
+.v3d-mm-chip.is-jump {
+  background: var(--accent-signal-soft);
+  border-color: var(--accent-signal-border);
+  color: var(--accent-signal);
+}
+
+.v3d-minimap-track-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.v3d-mm-end {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.v3d-minimap-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+  cursor: ew-resize;
+  touch-action: none;
+  overflow: hidden;
+}
+
+.v3d-minimap-track:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 1px;
+}
+
+.v3d-mm-range-band {
+  position: absolute;
+  inset-block: 0;
+  background: var(--brand-primary-soft);
+  border-inline: 1px solid var(--brand-primary-border);
+  pointer-events: none;
+}
+
+.v3d-mm-bars {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.v3d-mm-bar.is-active {
+  fill: var(--brand-primary);
+  opacity: 0.58;
+}
+
+.v3d-mm-bar.is-discarded {
+  fill: var(--ink-muted);
+  opacity: 0.2;
+}
+
+.v3d-mm-bar.is-focus {
+  fill: var(--accent-signal-fill);
+  opacity: 0.95;
+}
+
+.v3d-mm-bar.is-found {
+  fill: var(--state-push);
+  opacity: 1;
+}
+
+.v3d-mm-rail {
+  position: absolute;
+  inset-inline: 6px;
+  top: 50%;
+  height: 2px;
+  background: var(--border-strong);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.v3d-mm-focus-dot {
+  position: absolute;
+  top: 2px;
+  width: 3px;
+  bottom: 2px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: var(--accent-signal-fill);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.v3d-mm-lens {
+  position: absolute;
+  inset-block: 1px;
+  border-radius: 3px;
+  border: 2px solid var(--brand-primary);
+  background: rgba(15, 82, 87, 0.12);
+  pointer-events: none;
+  z-index: 3;
+}
+
+[data-theme='dark'] .v3d-mm-lens {
+  background: rgba(58, 166, 158, 0.22);
+}
+
+/* Adaptive Overview Grid (n <= 120 individual cells, n > 120 aggregated blocks) */
+.v3d-overlay-host {
+  width: 100%;
+  min-width: 0;
+  padding: 0 11px 12px;
+}
+
+.v3d-overview-grid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.v3d-overview-grid-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.v3d-overview-grid {
+  display: grid;
+  gap: 5px;
+  max-height: clamp(235px, 38dvh, 360px);
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.v3d-overview-grid.is-cells {
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+}
+
+.v3d-overview-grid.is-blocks {
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+}
+
+.v3d-og-cell,
+.v3d-og-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 5px 4px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  cursor: pointer;
+  min-height: 46px;
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+
+.v3d-og-cell:hover,
+.v3d-og-block:hover {
+  border-color: var(--brand-primary);
+  transform: translateY(-1px);
+}
+
+.v3d-og-cell.is-discarded,
+.v3d-og-block.is-discarded {
+  opacity: 0.34;
+  background: var(--bg-subtle);
+}
+
+.v3d-og-cell.is-focus,
+.v3d-og-block.is-focus {
+  border-color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+  box-shadow: 0 0 0 1px var(--brand-primary);
+}
+
+.v3d-og-cell.is-found,
+.v3d-og-block.is-found {
+  border-color: var(--state-push);
+  background: var(--state-push-soft);
+  box-shadow: 0 0 0 1px var(--state-push);
+}
+
+.v3d-og-idx {
+  font-size: 0.61rem;
+  color: var(--ink-muted);
+  transition:
+    border-color var(--studio-dur-fast, 140ms) var(--studio-ease, ease),
+    color var(--studio-dur-fast, 140ms) var(--studio-ease, ease);
+}
+
+.v3d-og-val {
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.v3d-og-tag {
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: var(--accent-signal);
+}
+
+/* Compact VirtualizedCellStrip Overview Scrubber */
+.vstrip-scrubber {
+  margin-top: 4px;
+  padding-inline: 2px;
+}
+
+.vstrip-scrubber-track {
+  position: relative;
+  height: 16px;
+  display: flex;
+  align-items: center;
+}
+
+.vstrip-scrubber-dot {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent-signal-fill);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.vstrip-scrubber-input {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  accent-color: var(--brand-primary);
+  cursor: pointer;
+  z-index: 2;
+  opacity: 0.85;
+}
+
+@media (max-width: 640px) {
+  .v3d-hud-zoom-group .v3d-zoom-val {
+    display: none;
+  }
+
+  .v3d-viewport.has-overlay {
+    padding-top: 44px;
+  }
+
+  .v3d-overview-grid.is-cells {
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  }
+
+  .v3d-overview-grid.is-blocks {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .v3d-hud-zoom-group {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Free Space Full-Viewport Stage Adaptation (scoped to .ws-viz-region)
+   ========================================================================== */
+.ws-viz-region .v3d-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.ws-viz-region .v3d-viewport {
+  flex: 1 1 0;
+  min-height: 170px;
+  height: 100%;
+}
+
+.ws-viz-region .v3d-stage.is-compact .v3d-viewport {
+  min-height: 170px;
+}
+
+.ws-viz-region .v3d-svg {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+.ws-viz-region .v3d-stage.is-compact .v3d-svg {
+  max-height: none;
+}
+
+.ws-viz-region .v3d-overlay-host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.ws-viz-region .v3d-overview-grid-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.ws-viz-region .v3d-overview-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+}
+
+.ws-viz-region .v3d-minimap {
+  flex-shrink: 0;
+}
+
+.ws-viz-region .v3d-cpu-footer {
+  flex-shrink: 0;
+}
+
+@media (max-width: 1023px) {
+  .ws-viz-region .v3d-stage,
+  .ws-viz-region .v3d-viewport,
+  .ws-viz-region .v3d-stage.is-compact .v3d-viewport {
+    height: auto;
+    min-height: clamp(220px, 34dvh, 320px);
+  }
+
+  .ws-viz-region .v3d-svg,
+  .ws-viz-region .v3d-stage.is-compact .v3d-svg {
+    height: auto;
+    max-height: clamp(240px, 38dvh, 360px);
+  }
+
+  .ws-viz-region .v3d-overview-grid {
+    max-height: clamp(220px, 36dvh, 340px);
+  }
+}
+
+/* Fill vertical space on tablet portrait (720px–1023px) */
+@media (min-width: 720px) and (max-width: 1023px) and (min-height: 640px) {
+  .ws-viz-region .v3d-stage,
+  .ws-viz-region .v3d-viewport,
+  .ws-viz-region .v3d-stage.is-compact .v3d-viewport {
+    flex: 1 1 0;
+    min-height: 170px;
+    height: 100%;
+  }
+
+  .ws-viz-region .v3d-svg,
+  .ws-viz-region .v3d-stage.is-compact .v3d-svg {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+
+  .ws-viz-region .v3d-overview-grid {
+    max-height: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ws-viz-region .v3d-viewport,
+  .ws-viz-region .v3d-stage.is-compact .v3d-viewport {
+    min-height: 205px;
+    padding-top: 26px;
+  }
+
+  .ws-viz-region .v3d-svg,
+  .ws-viz-region .v3d-stage.is-compact .v3d-svg {
+    max-height: 245px;
+  }
+}
+
+@media (max-width: 360px) {
+  .ws-viz-region .v3d-viewport,
+  .ws-viz-region .v3d-stage.is-compact .v3d-viewport {
+    min-height: 185px;
+    padding-top: 24px;
+  }
+
+  .ws-viz-region .v3d-svg,
+  .ws-viz-region .v3d-stage.is-compact .v3d-svg {
+    max-height: 210px;
+  }
+}
+
+/* ==========================================================================
+   Complete-Overview All-Elements HUD, Canvas Layer & Dense Tiers
+   ========================================================================== */
+.v3d-canvas-host {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+.v3d-data-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.v3d-canvas-host .v3d-svg {
+  position: relative;
+  z-index: 1;
+}
+
+.v3d-hud-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-header);
+  backdrop-filter: blur(8px);
+  color: var(--ink-muted);
+  transition:
+    border-color var(--studio-dur-fast, 140ms) var(--studio-ease, ease),
+    color var(--studio-dur-fast, 140ms) var(--studio-ease, ease);
+}
+
+.v3d-hud-jump:focus-within {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.v3d-hud-jump input {
+  width: 58px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  -moz-appearance: textfield;
+}
+
+.v3d-hud-jump input::-webkit-outer-spin-button,
+.v3d-hud-jump input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.v3d-plate-mini,
+.v3d-person-mini,
+.v3d-matrix-cell {
+  cursor: pointer;
+}
+
+.v3d-plate-mini:hover,
+.v3d-person-mini:hover,
+.v3d-matrix-cell:hover {
+  filter: brightness(1.06);
+}
+
+.v3d-matrix-val,
+.v3d-matrix-idx,
+.v3d-dense-label,
+.v3d-mini-pill-text {
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.v3d-dense-label {
+  fill: var(--ink-primary);
+  font-size: 5px;
+  font-weight: 700;
+}
+
+.v3d-mini-pill-text {
+  font-size: 7.5px;
+  font-weight: 700;
+}
+
+@media (max-width: 540px) {
+  .v3d-hud-jump {
+    height: 25px;
+    padding: 0 5px;
+  }
+
+  .v3d-hud-jump input {
+    width: 44px;
+    font-size: 0.65rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .v3d-hud-jump {
+    display: none;
+  }
+}

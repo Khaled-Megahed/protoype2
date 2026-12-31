@@ -21,7 +21,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  Terminal,
   Trophy,
   XCircle,
   Zap,
@@ -65,7 +64,7 @@ const TRACK_ICONS = {
 
 const PLATFORM_TOOL_PREVIEW = [
   { id: 'arena', icon: Trophy, ar: 'ساحة التحديات', en: 'Arena' },
-  { id: 'ide', icon: Terminal, ar: 'بيئة بايثون', en: 'Python IDE' },
+  { id: 'workspace', icon: FlaskConical, ar: 'المساحة الحرة', en: 'Free Space' },
   { id: 'practice', icon: Lightbulb, ar: 'التدريب الذكي', en: 'Practice' },
 ];
 
@@ -175,28 +174,6 @@ const PRACTICE_MODES = [
       { label: 'solve("({[]})") -> True', status: 'PASS', pass: true },
       { label: 'solve("([)]") -> False', status: 'PASS', pass: true },
       { label: 'Hidden suite edge cases', status: 'AC', pass: true },
-    ],
-  },
-  {
-    id: 'ide',
-    route: 'ide',
-    labelAr: 'بيئة بايثون',
-    labelEn: 'Python IDE',
-    file: 'main.py',
-    descAr: 'محرر متكامل لكتابة وتشغيل كود بايثون مع مدخلات stdin وعرض المخرجات فوراً في مكان واحد.',
-    descEn: 'Integrated editor for writing and running Python code with stdin and live output in one place.',
-    ctaAr: 'افتح بيئة بايثون',
-    ctaEn: 'Launch Python IDE',
-    code: [
-      'queue = ["P1", "P2", "P3"]',
-      'quantum = 2',
-      'print("Ready Queue:", queue)',
-      'active = queue.pop(0)',
-      'print(f"Dispatching {active} for {quantum}ms")',
-    ],
-    tests: [
-      { label: 'stdout: Ready Queue: ["P1", "P2", "P3"]', status: 'EXIT 0', pass: true },
-      { label: 'stdout: Dispatching P1 for 2ms', status: 'OK', pass: true },
     ],
   },
   {
@@ -322,8 +299,8 @@ function buildFaqItems(curriculumStats) {
     {
       qAr: 'هل أحتاج لتثبيت أي برامج للبدء في سيميولار؟',
       qEn: 'Do I need to install anything locally to use SIMULAR?',
-      aAr: 'لا. يمكنك استكشاف الدروس والمحاكيات التفاعلية والمساحة الحرة ومحرّر بايثون مباشرة عبر المتصفح دون الحاجة لتثبيت أي برامج.',
-      aEn: 'No. You can explore lessons, interactive visualizers, the Free Visual Lab, and Python IDE right in your browser without local installation.',
+      aAr: 'لا. يمكنك استكشاف الدروس والمحاكيات التفاعلية والمساحة الحرة مباشرة عبر المتصفح دون الحاجة لتثبيت أي برامج.',
+      aEn: 'No. You can explore lessons, interactive visualizers, and the Free Visual Lab right in your browser without local installation.',
     },
     {
       qAr: 'كيف تعمل التقييمات ونقاط التحدي في ساحة Arena؟',
@@ -516,10 +493,6 @@ export function LandingView({
             <button type="button" className="btn btn--sm btn--subtle" onClick={() => onNavigate('workspace')}>
               <FlaskConical size={14} />
               <span>{isAr ? 'المساحة الحرة' : 'Visual Lab'}</span>
-            </button>
-            <button type="button" className="btn btn--sm btn--subtle" onClick={() => onNavigate('ide')}>
-              <Terminal size={14} />
-              <span>{isAr ? 'محرر بايثون' : 'Python IDE'}</span>
             </button>
           </div>
         </div>

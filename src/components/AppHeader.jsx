@@ -92,8 +92,7 @@ export function AppHeader({
           {canShowInternalNav && (
             <nav className="nav-links" aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}>
               {NAV_ITEMS.map((item) => {
-                const isActive =
-                  activeView === item.id || (item.id === 'workspace' && activeView === 'ide');
+                const isActive = activeView === item.id;
                 const fullLabel = isAr ? item.ar : item.en;
                 return (
                   <button

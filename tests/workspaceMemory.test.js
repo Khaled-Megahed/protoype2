@@ -11,7 +11,6 @@ import {
   memEnqueueQueue,
   memPopStack,
   memPushStack,
-  parseWorkspaceCommands,
 } from '../src/engine/workspaceMemory.js';
 
 describe('workspaceMemory', () => {
@@ -61,18 +60,5 @@ describe('workspaceMemory', () => {
     assert.equal(countQueueLazySlots(mem), 1);
     mem = memClearQueueLoitering(mem);
     assert.equal(countQueueLazySlots(mem), 0);
-  });
-
-  it('parses workspace command bar scripts cleanly', () => {
-    const res = parseWorkspaceCommands('push 10\npop\npeek\nis_empty', 'stack');
-    assert.equal(res.ok, true);
-    assert.equal(res.commands.length, 4);
-    assert.equal(res.commands[0].type, 'push');
-    assert.deepEqual(res.commands[0].value, [10]);
-    assert.equal(res.commands[1].type, 'pop');
-
-    const bad = parseWorkspaceCommands('invalid_op 123', 'stack');
-    assert.equal(bad.ok, false);
-    assert.ok(Boolean(bad.errorEn));
   });
 });

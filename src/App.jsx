@@ -51,9 +51,6 @@ const LandingView = lazy(() =>
 const AuthView = lazy(() =>
   import('./views/AuthView').then((m) => ({ default: m.AuthView }))
 );
-const ContainerIdeView = lazy(() =>
-  import('./views/ContainerIdeView').then((m) => ({ default: m.ContainerIdeView }))
-);
 const ArenaView = lazy(() =>
   import('./views/ArenaView').then((m) => ({ default: m.ArenaView }))
 );
@@ -786,12 +783,13 @@ export function App() {
     toTop();
   }, [auth, lang, syncBrowserUrl]);
 
+  const isWorkspaceView = activeView === 'workspace';
   const desktopSimoFab = !isCompactViewport && hasAppAccess ? (
     <SimoChatLauncher lang={lang} onOpen={handleOpenSimo} buttonRef={simoLauncherRef} />
   ) : null;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isWorkspaceView ? 'app-shell--workspace' : ''}`}>
       <a href="#main-content" className="skip-link">
         {lang === 'ar' ? 'انتقل إلى المحتوى الرئيسي' : 'Skip to main content'}
       </a>
@@ -832,7 +830,7 @@ export function App() {
         tabIndex={-1}
         className={`page-container ${isLabLayout ? 'page-container--lab' : ''} ${
           !showFooter ? 'page-container--full' : ''
-        } ${isAuthScreen ? 'page-container--auth' : ''}`}
+        } ${isWorkspaceView ? 'page-container--workspace' : ''} ${isAuthScreen ? 'page-container--auth' : ''}`}
       >
         <AppErrorBoundary
           lang={lang}
@@ -955,15 +953,6 @@ export function App() {
                 onOpenSimo={handleOpenSimo}
                 onUpdateSimoContext={setViewSimoContext}
                 onNavigate={handleNavigate}
-              />
-            )}
-
-            {!isProtectedHydrating && !isProtectedBlocked && activeView === 'ide' && (
-              <ContainerIdeView
-                lang={lang}
-                theme={theme}
-                onNavigate={handleNavigate}
-                profileIdentity={profileIdentity}
               />
             )}
 

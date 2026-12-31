@@ -51,7 +51,6 @@ for (const lazyPrefix of [
   'FreeWorkspaceView',
   'AiGuideDrawer',
   'AuthView',
-  'ContainerIdeView',
   'ArenaView',
   'ArenaRankingPanel',
   'CertificateCenterPanel',

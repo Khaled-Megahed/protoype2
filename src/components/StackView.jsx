@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -99,6 +99,7 @@ export function StackView({
   hasExecuted = false,
   lang = 'ar',
   animSpeed = 1,
+  showSnapshotStrip = true,
 }) {
   const isAr = lang === 'ar';
   const opMeta = getOperationMeta(currentEvent, lang, stack.length);
@@ -108,6 +109,7 @@ export function StackView({
 
   const transitionDuration = Math.min(1.8, Math.max(0.04, 0.5 / (animSpeed || 1)));
   const isCompactStack = stack.length > 8;
+  const [showAllSlots, setShowAllSlots] = useState(false);
   const chamberRef = useRef(null);
 
   useEffect(() => {
@@ -116,9 +118,9 @@ export function StackView({
     }
   }, [stack.length]);
 
-  const itemsFromTop = [...stack]
-    .map((val, idx) => ({ val, idx }))
-    .reverse();
+  const shouldWindow = stack.length > 40 && !showAllSlots;
+  const allFromTop = [...stack].map((val, idx) => ({ val, idx })).reverse();
+  const itemsFromTop = shouldWindow ? allFromTop.slice(0, 30) : allFromTop;
 
   return (
     <div className="viz-stage-wrap">
@@ -291,6 +293,23 @@ export function StackView({
             })}
           </AnimatePresence>
 
+          {stack.length > 40 && (
+            <button
+              type="button"
+              className="chip-btn font-mono"
+              style={{ marginTop: 4, alignSelf: 'center', fontSize: '0.72rem' }}
+              onClick={() => setShowAllSlots((v) => !v)}
+            >
+              {showAllSlots
+                ? isAr
+                  ? 'عرض أعلى 30 عنصر'
+                  : 'Top 30'
+                : isAr
+                ? `عرض الكل (${stack.length})`
+                : `Show all (${stack.length})`}
+            </button>
+          )}
+
           {stack.length === 0 && (
             <div className="empty-state" style={{ padding: '14px' }}>
               <Layers size={28} style={{ color: 'var(--ink-muted)' }} />
@@ -317,14 +336,16 @@ export function StackView({
         </div>
       </div>
 
-      <div className="viz-snapshot-strip">
-        <span style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>
-          Stack (bottom → top):
-        </span>
-        <code style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
-          [{stack.map(formatPythonValue).join(', ')}]
-        </code>
-      </div>
+      {showSnapshotStrip && (
+        <div className="viz-snapshot-strip">
+          <span style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>
+            Stack (bottom → top):
+          </span>
+          <code style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
+            [{stack.map(formatPythonValue).join(', ')}]
+          </code>
+        </div>
+      )}
     </div>
   );
 }

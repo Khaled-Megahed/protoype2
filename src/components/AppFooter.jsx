@@ -77,11 +77,6 @@ export function AppFooter({
               </button>
             </li>
             <li>
-              <button type="button" className="footer-link-btn" onClick={() => onNavigate('ide')}>
-                {isAr ? 'محرر بايثون' : 'Python IDE'}
-              </button>
-            </li>
-            <li>
               <button type="button" className="footer-link-btn" onClick={() => onNavigate('arena')}>
                 {isAr ? 'ساحة التحديات (Arena)' : 'SIMULAR Arena'}
               </button>

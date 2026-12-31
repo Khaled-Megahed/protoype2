@@ -370,10 +370,10 @@ export function StudentHomeView({
               type="button"
               className="btn btn--sm btn--subtle"
               style={{ minHeight: 42, justifyContent: 'flex-start' }}
-              onClick={() => onNavigate?.('ide')}
+              onClick={() => onNavigate?.('workspace')}
             >
               <FlaskConical size={15} />
-              <span>{isAr ? 'محرر بايثون' : 'Python IDE'}</span>
+              <span>{isAr ? 'المساحة الحرة' : 'Free Space'}</span>
             </button>
             <button
               type="button"

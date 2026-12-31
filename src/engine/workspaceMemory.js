@@ -1,5 +1,5 @@
 /**
- * Deterministic Live Memory Engine & Command Script Parser for Free Workspace.
+ * Deterministic Live Memory Engine for Free Workspace.
  * Tracks contiguous RAM buffers (with 2x dynamic growth, fixed-cap overflow,
  * circular queue wrap-around, lazy-deletion ghost cells, GC clearing),
  * scattered Heap linked-list nodes, and exact read/write/copy diffs.
@@ -19,12 +19,6 @@ function fitCapacity(len, minCap = 4) {
     cap *= 2;
   }
   return Math.max(cap, len);
-}
-
-function parseTokenValue(raw) {
-  const s = String(raw ?? '').trim();
-  if (/^-?\d+$/.test(s)) return Number(s);
-  return s;
 }
 
 /* ============================================================================
@@ -116,7 +110,7 @@ export function memPushStack(mem, activeValues, newValues) {
       if (capacity === oldCap) capacity = curLen + 1;
       baseAddr = (baseAddr + 0x1000) & 0xffff;
       if (baseAddr === 0) baseAddr = 0x1000;
-      const grown = Array.from({ length: capacity }, (_, i) => (i < curLen ? activeValues[i] ?? slots[i] : null));
+      const grown = Array.from({ length: capacity }, (_, i) => (i < curLen ? activeValues[i] ?? slots[i] ?? null : null));
       slots = grown;
       copies += curLen;
       writes += curLen;
@@ -271,14 +265,23 @@ export function memSyncStackValues(mem, nextValues, reasonAr, reasonEn, opts = {
 
   const slots = Array.from({ length: capacity }, (_, i) => (i < vals.length ? vals[i] : null));
   let nextHeapId = mem.nextHeapId;
-  const heapNodes = [];
-  for (let i = vals.length - 1; i >= 0; i -= 1) {
-    heapNodes.push({
-      id: nextHeapId,
-      val: vals[i],
-      addr: nextHeapAddress(nextHeapId),
-    });
-    nextHeapId += 1;
+  let heapNodes;
+  if (Array.isArray(opts.preserveNodes) && opts.preserveNodes.length === vals.length) {
+    // preserveNodes is provided in head→tail (top→bottom) order
+    heapNodes = opts.preserveNodes.map((node, i) => ({
+      ...node,
+      val: vals[vals.length - 1 - i],
+    }));
+  } else {
+    heapNodes = [];
+    for (let i = vals.length - 1; i >= 0; i -= 1) {
+      heapNodes.push({
+        id: nextHeapId,
+        val: vals[i],
+        addr: nextHeapAddress(nextHeapId),
+      });
+      nextHeapId += 1;
+    }
   }
 
   return {
@@ -501,16 +504,24 @@ export function memClearQueueLoitering(mem) {
   };
 }
 
-export function memSyncQueueValues(mem, nextValues, reasonAr, reasonEn) {
+export function memSyncQueueValues(mem, nextValues, reasonAr, reasonEn, opts = {}) {
   const vals = Array.isArray(nextValues) ? nextValues : [];
   const capacity = fitCapacity(vals.length, 6);
   const slots = Array.from({ length: capacity }, (_, i) => (i < vals.length ? vals[i] : null));
   let nextHeapId = mem.nextHeapId;
-  const heapNodes = vals.map((val) => {
-    const node = { id: nextHeapId, val, addr: nextHeapAddress(nextHeapId) };
-    nextHeapId += 1;
-    return node;
-  });
+  let heapNodes;
+  if (Array.isArray(opts.preserveNodes) && opts.preserveNodes.length === vals.length) {
+    heapNodes = opts.preserveNodes.map((node, i) => ({
+      ...node,
+      val: vals[i],
+    }));
+  } else {
+    heapNodes = vals.map((val) => {
+      const node = { id: nextHeapId, val, addr: nextHeapAddress(nextHeapId) };
+      nextHeapId += 1;
+      return node;
+    });
+  }
   return {
     ...mem,
     capacity,
@@ -543,128 +554,4 @@ export function countQueueLazySlots(mem) {
     if (!active.has(i) && mem.slots[i] !== null) count += 1;
   }
   return count;
-}
-
-/* ============================================================================
-   FLEXIBLE COMMAND SCRIPT PARSER (Stack / Queue / Array)
-   ============================================================================ */
-
-export function parseWorkspaceCommands(rawText, placedType = 'stack') {
-  const pieces = String(rawText || '')
-    .split(/[;\n]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  if (pieces.length === 0) {
-    return {
-      ok: false,
-      commands: [],
-      errorAr: 'اكتب أمراً واحداً على الأقل (مثال: push 30; pop).',
-      errorEn: 'Enter at least one command (e.g., push 30; pop).',
-    };
-  }
-
-  const commands = [];
-
-  for (const piece of pieces) {
-    const clean = piece.replace(/\(([^)]*)\)/g, ' $1').trim();
-    const parts = clean.split(/\s+/);
-    const cmd = parts[0].toLowerCase();
-    const rest = parts.slice(1).join(' ');
-
-    if (placedType === 'stack') {
-      if (cmd === 'push') {
-        const vals = rest.split(/[,،]+/).map((s) => s.trim()).filter(Boolean).map(parseTokenValue);
-        if (!vals.length) {
-          return {
-            ok: false,
-            commands: [],
-            errorAr: `الأمر "${piece}" يحتاج قيمة بعد push.`,
-            errorEn: `Command "${piece}" requires a value after push.`,
-          };
-        }
-        commands.push({ type: 'push', value: vals });
-      } else if (['pop', 'peek', 'is_empty', 'swap', 'swap_top', 'reverse', 'clear', 'reset'].includes(cmd)) {
-        commands.push({ type: cmd === 'swap_top' ? 'swap' : cmd === 'reset' ? 'clear' : cmd });
-      } else if (cmd === 'clear_loitering' || cmd === 'gc') {
-        commands.push({ type: 'clear_loitering' });
-      } else {
-        return {
-          ok: false,
-          commands: [],
-          errorAr: `أمر غير معروف في Stack: "${cmd}". جرّب: push, pop, peek, swap, reverse, gc, clear.`,
-          errorEn: `Unknown Stack command: "${cmd}". Try: push, pop, peek, swap, reverse, gc, clear.`,
-        };
-      }
-    } else if (placedType === 'queue') {
-      if (cmd === 'enqueue' || cmd === 'enq') {
-        const vals = rest.split(/[,،]+/).map((s) => s.trim()).filter(Boolean).map(parseTokenValue);
-        if (!vals.length) {
-          return {
-            ok: false,
-            commands: [],
-            errorAr: `الأمر "${piece}" يحتاج قيمة بعد enqueue.`,
-            errorEn: `Command "${piece}" requires a value after enqueue.`,
-          };
-        }
-        commands.push({ type: 'enqueue', value: vals });
-      } else if (['dequeue', 'deq', 'front', 'rear', 'is_empty', 'reverse', 'clear', 'reset'].includes(cmd)) {
-        const normalized =
-          cmd === 'deq' ? 'dequeue' : cmd === 'reset' ? 'clear' : cmd;
-        commands.push({ type: normalized });
-      } else if (cmd === 'clear_loitering' || cmd === 'gc') {
-        commands.push({ type: 'clear_loitering' });
-      } else {
-        return {
-          ok: false,
-          commands: [],
-          errorAr: `أمر غير معروف في Queue: "${cmd}". جرّب: enqueue, dequeue, front, rear, reverse, gc, clear.`,
-          errorEn: `Unknown Queue command: "${cmd}". Try: enqueue, dequeue, front, rear, reverse, gc, clear.`,
-        };
-      }
-    } else if (placedType === 'array') {
-      if (cmd === 'set' || cmd === 'insert') {
-        if (parts.length < 3 || !/^-?\d+$/.test(parts[1]) || !/^-?\d+$/.test(parts[2])) {
-          return {
-            ok: false,
-            commands: [],
-            errorAr: `صيغة غير صحيحة لـ "${piece}". الصيغة: ${cmd} <index> <value>.`,
-            errorEn: `Invalid syntax for "${piece}". Use: ${cmd} <index> <value>.`,
-          };
-        }
-        commands.push({ type: cmd, index: Number(parts[1]), value: Number(parts[2]) });
-      } else if (cmd === 'delete' || cmd === 'remove') {
-        if (parts.length < 2 || !/^-?\d+$/.test(parts[1])) {
-          return {
-            ok: false,
-            commands: [],
-            errorAr: `صيغة غير صحيحة لـ "${piece}". الصيغة: delete <index>.`,
-            errorEn: `Invalid syntax for "${piece}". Use: delete <index>.`,
-          };
-        }
-        commands.push({ type: 'delete', index: Number(parts[1]) });
-      } else if (cmd === 'swap') {
-        if (parts.length < 3 || !/^-?\d+$/.test(parts[1]) || !/^-?\d+$/.test(parts[2])) {
-          return {
-            ok: false,
-            commands: [],
-            errorAr: `صيغة غير صحيحة لـ "${piece}". الصيغة: swap <i> <j>.`,
-            errorEn: `Invalid syntax for "${piece}". Use: swap <i> <j>.`,
-          };
-        }
-        commands.push({ type: 'swap', i: Number(parts[1]), j: Number(parts[2]) });
-      } else if (['reverse', 'sort', 'shuffle'].includes(cmd)) {
-        commands.push({ type: cmd });
-      } else {
-        return {
-          ok: false,
-          commands: [],
-          errorAr: `أمر غير معروف في Array: "${cmd}". جرّب: set, insert, delete, swap, reverse, sort, shuffle.`,
-          errorEn: `Unknown Array command: "${cmd}". Try: set, insert, delete, swap, reverse, sort, shuffle.`,
-        };
-      }
-    }
-  }
-
-  return { ok: true, commands, errorAr: null, errorEn: null };
 }

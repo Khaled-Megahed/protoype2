@@ -2042,7 +2042,7 @@
 }
 
 /* ==========================================================================
-   Free Space (Visual Lab & Python IDE) Unified UX
+   Free Space — Progressive Disclosure Visualization Workspace
    ========================================================================== */
 .sr-only {
   position: absolute;
@@ -2057,16 +2057,16 @@
 }
 
 .fs-topbar.ws-topbar {
-  padding: 8px 12px;
+  padding: 6px 12px;
   gap: 8px 12px;
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
+  flex-shrink: 0;
 }
 
-.fs-topbar-start,
-.fs-topbar-end {
+.fs-topbar-start {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2074,604 +2074,1210 @@
   min-width: 0;
 }
 
+/* Full-Viewport Workspace Shell Overrides */
+.app-shell--workspace {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.app-shell--workspace .top-nav-inner {
+  max-width: 1760px;
+  padding-block: 7px;
+  padding-inline: clamp(12px, 1.4vw, 22px);
+}
+
+/* Prevent header tab/button collision at 961px–1240px on Free Space */
+@media (min-width: 961px) and (max-width: 1240px) {
+  .app-shell--workspace .top-nav-inner {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .app-shell--workspace .nav-start-cluster {
+    gap: 8px;
+  }
+
+  .app-shell--workspace .top-nav .nav-links {
+    gap: 4px;
+  }
+
+  .app-shell--workspace .top-nav .nav-link {
+    padding: 6px 9px;
+    font-size: 0.78rem;
+  }
+
+  .app-shell--workspace .top-nav .nav-utilities {
+    gap: 5px;
+  }
+
+  .app-shell--workspace .nav-profile-name,
+  .app-shell--workspace .nav-simo-label,
+  .app-shell--workspace .nav-util-label {
+    display: none;
+  }
+
+  .app-shell--workspace .nav-profile-btn,
+  .app-shell--workspace .nav-simo-btn,
+  .app-shell--workspace .nav-progress-btn {
+    padding-inline: 7px;
+  }
+
+  .app-shell--workspace .nav-demo-pill {
+    font-size: 0.68rem;
+    padding: 2px 7px;
+  }
+}
+
+.page-container.page-container--workspace {
+  max-width: 1760px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 8px clamp(12px, 1.4vw, 22px) 10px;
+  gap: 8px;
+}
+
 .ws-root {
-  gap: 10px;
+  gap: 8px;
 }
 
-.page-container--full .ws-canvas-card {
+/* Full-Width Workspace Stage (replaces narrow 1120px ceiling) */
+.ws-stage-layout {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.page-container--workspace .ws-canvas-card--focused {
   padding: 10px 12px;
   gap: 8px;
 }
 
-.page-container--full .ws-canvas-card .viz-stage-canvas {
-  min-height: 162px;
-  padding: 11px 12px 9px;
-}
-
-.page-container--full .ws-canvas-card .playback-bar {
-  padding: 7px 10px;
-  gap: 6px;
-}
-
-.page-container--full .ws-canvas-card .explanation-card,
-.page-container--full .ws-canvas-card .simo-step-box {
-  padding: 8px 11px;
-}
-
-.page-container--full .ws-controls-card {
-  padding: 12px 14px;
-  gap: 10px;
-}
-
-.ws-canvas-card .ws-mem-panel {
-  padding: 8px 10px;
-  gap: 6px;
-}
-
-/* Progressive disclosure blocks inside Visual Lab controls */
-.fs-quick-array-row {
-  margin-top: 2px;
-}
-
-.fs-quick-array-row .btn {
-  font-size: 0.75rem;
-  padding-inline: 6px;
-  min-height: 34px;
-}
-
-.fs-disclosure-stack {
-  gap: 8px;
-}
-
-.ws-disclosure {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-subtle);
+.ws-viz-region {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
 }
 
-.ws-disclosure.is-open {
-  border-color: var(--border-default);
-}
-
-.ws-disclosure-trigger {
-  width: 100%;
+.ws-stage-notice-anchor {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 12px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  background: transparent;
-  border: 0;
-  color: var(--ink-primary);
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-align: start;
-  cursor: pointer;
-  transition: background-color 0.14s ease;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 6;
 }
 
-.ws-disclosure-trigger:hover {
-  background: var(--bg-elevated, var(--bg-surface));
-}
-
-.ws-disclosure-title {
+.ws-stage-notice {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.ws-disclosure-badge {
-  font-size: 0.66rem;
-  padding: 1px 6px;
-}
-
-.ws-disclosure-body {
-  display: flex;
-  flex-direction: column;
   gap: 8px;
-  padding: 8px 10px 10px;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-}
-
-.fs-action-outline {
-  border-color: var(--brand-primary-border);
-  color: var(--brand-primary);
-}
-
-.fs-action-outline:hover {
-  background: var(--brand-primary-soft);
-}
-
-.ws-cmd-box.is-collapsible {
-  padding: 0;
-  gap: 0;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
+  max-width: 100%;
+  padding: 7px 11px;
   border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-
-.ws-cmd-box.is-collapsible.is-open {
-  border-color: var(--border-default);
-}
-
-.ws-cmd-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  background: transparent;
-  border: 0;
+  border: 1px solid var(--state-predict-border);
+  background: var(--state-predict-soft);
   color: var(--ink-primary);
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-align: start;
-  cursor: pointer;
-  transition: background-color 0.14s ease;
-}
-
-.ws-cmd-toggle:hover {
-  background: var(--bg-elevated, var(--bg-surface));
-}
-
-.ws-cmd-toggle-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.ws-cmd-body {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 8px 10px 10px;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-}
-
-.ws-cmd-body--inline {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-/* Unified Python IDE shell */
-.fs-ide-root {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.fs-ide-ws-select {
-  min-height: 36px;
-  height: 36px;
-  width: auto;
-  max-width: 190px;
-  padding-block: 4px;
-  font-size: 0.82rem;
-}
-
-.fs-ide-btn {
-  min-height: 36px;
-}
-
-.fs-runtime-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-subtle);
-  color: var(--ink-secondary);
-  font-family: inherit;
-  font-size: 0.76rem;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.fs-runtime-pill:hover {
-  border-color: var(--border-strong);
-  color: var(--ink-primary);
-}
-
-.fs-runtime-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-
-.fs-runtime-pill.is-ready .fs-runtime-dot {
-  background: var(--state-push);
-}
-
-.fs-runtime-pill.is-fallback .fs-runtime-dot {
-  background: var(--accent-signal);
-}
-
-.fs-runtime-details {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-default);
-  border-inline-start: 3px solid var(--accent-signal);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface);
   font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--ink-secondary);
-}
-
-.fs-runtime-details-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.fs-runtime-details-copy strong {
-  color: var(--ink-primary);
-  font-size: 0.82rem;
-}
-
-.fs-runtime-reason {
-  font-size: 0.74rem;
-  color: var(--ink-muted);
-  unicode-bidi: isolate;
-}
-
-.fs-ide-editor-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  overflow: hidden;
+  font-weight: 600;
   box-shadow: var(--shadow-card);
 }
 
-.fs-ide-filebar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-  min-height: 44px;
+[data-theme='dark'] .ws-stage-notice {
+  background: #2b2317;
+  border-color: var(--state-predict-border);
 }
 
-.fs-ide-filetabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-}
-
-.fs-ide-file-tab {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
+.ws-stage-notice-icon {
+  color: var(--state-predict);
   flex-shrink: 0;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
-.fs-ide-file-tab.is-active {
-  background: var(--bg-surface);
-  border-color: var(--brand-primary-border);
-  box-shadow: inset 0 -2px 0 var(--brand-primary);
-}
-
-.fs-ide-file-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 4px 10px;
-  background: transparent;
-  border: 0;
-  color: var(--ink-secondary);
-  font-size: 0.77rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.fs-ide-file-tab.is-active .fs-ide-file-tab-btn {
-  color: var(--brand-primary);
-}
-
-.fs-ide-file-del {
+.ws-stage-notice-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 28px;
-  margin-inline-end: 2px;
+  width: 24px;
+  height: 24px;
   border: 0;
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--ink-muted);
   cursor: pointer;
-}
-
-.fs-ide-file-del:hover {
-  background: var(--state-pop-soft);
-  color: var(--state-error);
-}
-
-.fs-ide-add-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 4px 9px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ink-secondary);
-  font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 700;
-  white-space: nowrap;
   flex-shrink: 0;
-  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-.fs-ide-add-trigger:hover {
-  border-color: var(--brand-primary);
-  color: var(--brand-primary);
-  background: var(--brand-primary-soft);
-}
-
-.fs-ide-add-file-form {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.fs-ide-add-input {
-  width: 128px;
-  min-height: 32px;
-  height: 32px;
-  padding: 2px 8px;
-  font-size: 0.75rem;
-}
-
-.fs-ide-inline-btn {
-  min-height: 32px;
-  min-width: 32px;
-  height: 32px;
-  width: 32px;
-}
-
-.fs-ide-filebar-end {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.fs-ide-save-chip {
-  font-size: 0.68rem;
-  flex-shrink: 0;
-}
-
-.fs-ide-lang-badge {
-  flex-shrink: 0;
-  font-size: 0.69rem;
-}
-
-.fs-ide-editor-card .workspace-editor-shell {
-  min-height: clamp(410px, calc(100dvh - 235px), 650px);
-  height: clamp(410px, calc(100dvh - 235px), 650px);
-}
-
-.fs-ide-editor-card .workspace-editor-shell .ide-editor-wrap {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.fs-ide-editor-card .workspace-editor-shell .ide-monaco-box {
-  min-height: 0;
-  height: 100%;
-}
-
-/* Terminal Header, Empty State & Collapsible stdin */
-.ide-terminal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: nowrap;
-  padding: 6px 10px;
-  min-height: 44px;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.ide-terminal-header-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: nowrap;
-  font-size: 0.8rem;
-  font-weight: 700;
-  min-width: 0;
-}
-
-.ide-terminal-icon-btn {
-  min-height: 32px;
-  min-width: 32px;
-}
-
-.ide-terminal-empty {
-  display: block;
-  text-align: start;
-  color: var(--ink-muted);
-  font-family: var(--font-ar);
-  font-size: 0.82rem;
-}
-
-[dir='ltr'] .ide-terminal-empty {
-  font-family: var(--font-en, inherit);
-}
-
-.ide-stdin-section {
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-}
-
-.ide-stdin-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 10px;
-  background: transparent;
-  border: 0;
-  color: var(--ink-secondary);
-  font-family: inherit;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-align: start;
-  cursor: pointer;
-}
-
-.ide-stdin-toggle:hover {
+.ws-stage-notice-close:hover {
   background: var(--bg-subtle);
   color: var(--ink-primary);
 }
 
-.ide-stdin-toggle-label {
+.ws-stage-notice-close:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+/* Side-by-side Compare Canvas Enhancements */
+.ws-compare-root {
+  gap: 6px;
+  min-height: 0;
+}
+
+.ws-compare-lane {
+  gap: 5px;
+  min-height: 0;
+}
+
+.ws-compare-lane-head {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-inline: 2px;
+  min-height: 24px;
+  flex-shrink: 0;
+}
+
+.ws-compare-lane-meta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
-.ide-stdin-body {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 0 10px 9px;
-}
-
-[data-theme='dark'] .fs-ide-file-tab.is-active {
-  background: var(--bg-elevated, var(--bg-surface));
-}
-
-[data-theme='dark'] .fs-runtime-details {
-  background: var(--bg-elevated, var(--bg-surface));
-}
-
-/* Responsive Free Space Refinements */
-@media (max-width: 1060px) {
-  .ws-root,
-  .fs-ide-root {
-    padding-bottom: 72px;
-  }
-}
-
-@media (max-width: 1023px) {
-  .fs-ide-editor-card .workspace-editor-shell {
-    min-height: clamp(360px, calc(100dvh - 300px), 580px);
-    height: clamp(360px, calc(100dvh - 300px), 580px);
+/* Desktop, Laptop & Tablet Portrait 100dvh Viewport-Bounded Workspace */
+@media (min-width: 720px) and (min-height: 580px) {
+  .app-shell--workspace {
+    height: 100dvh;
+    min-height: 100dvh;
   }
 
-  .fs-ide-ws-select,
-  .fs-ide-btn,
-  .fs-runtime-pill,
-  .fs-ide-file-tab-btn,
-  .fs-ide-add-trigger,
-  .fs-ide-inline-btn,
-  .ide-terminal-icon-btn,
-  .ide-stdin-toggle,
-  .ws-disclosure-trigger,
-  .ws-cmd-toggle {
-    min-height: 40px;
+  .page-container.page-container--workspace {
+    flex: 1 1 0;
+    min-height: 0;
   }
 
-  .fs-ide-ws-select,
-  .fs-ide-add-input {
-    height: 40px;
-  }
-
-  .fs-ide-inline-btn {
-    min-width: 40px;
-    width: 40px;
-  }
-}
-
-@media (max-width: 640px) {
-  .ide-terminal-header,
-  .ide-terminal-header-group {
-    flex-wrap: wrap;
-  }
-
-  .fs-topbar.ws-topbar {
-    padding: 8px 10px;
+  .page-container--workspace .ws-root {
+    flex: 1 1 0;
+    min-height: 0;
     gap: 8px;
+    padding-bottom: 0;
   }
 
-  .fs-topbar-start,
-  .fs-topbar-end {
-    width: 100%;
-    justify-content: space-between;
+  .page-container--workspace .ws-stage-layout {
+    flex: 1 1 0;
+    min-height: 0;
   }
 
-  .fs-ide-ws-select {
-    flex: 1 1 140px;
-    max-width: none;
+  .page-container--workspace .ws-canvas-card--focused {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
   }
 
-  .fs-ide-lang-badge {
-    display: none;
+  .page-container--workspace .ws-viz-region {
+    flex: 1 1 0;
+    min-height: 0;
   }
 
-  .fs-ide-editor-card .workspace-editor-shell {
-    min-height: clamp(260px, calc(100dvh - 280px), 440px);
-    height: clamp(260px, calc(100dvh - 280px), 440px);
+  .page-container--workspace .ws-compare-root {
+    flex: 1 1 0;
+    min-height: 0;
   }
 
-  .fs-quick-array-row {
+  .page-container--workspace .ws-compare-cols {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .page-container--workspace .ws-compare-lane {
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 580px) {
+  .page-container--workspace .ws-compare-cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 420px) {
-  .fs-topbar-start,
-  .fs-topbar-end {
+/* Reserve corner clearance for the floating desktop Simo FAB on the control dock only
+   so the entire dock card stops cleanly before the FAB on 1180px–1760px screens. */
+@media (min-width: 1180px) {
+  .page-container--workspace .ws-control-dock {
+    margin-inline-end: max(0px, calc(58px - max(0px, (100vw - 1760px) / 2)));
+  }
+}
+
+/* Unified Context-Aware Control Dock */
+.ws-control-dock {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  min-width: 0;
+}
+
+.ws-dock-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ws-dock-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ws-dock-group--input {
+  flex: 1 1 auto;
+}
+
+.ws-dock-group--exec {
+  justify-content: center;
+}
+
+.ws-dock-group--playback {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+}
+
+.ws-dock-divider {
+  display: inline-block;
+  width: 1px;
+  height: 22px;
+  background: var(--border-default);
+  flex-shrink: 0;
+}
+
+.ws-dock-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.ws-dock-array-input {
+  width: clamp(130px, 18vw, 260px);
+  min-height: 34px;
+  padding-inline: 8px;
+  font-size: 0.78rem;
+}
+
+.ws-dock-array-input.is-invalid {
+  border-color: var(--state-error);
+}
+
+.ws-dock-large-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ws-dock-target-input {
+  width: 72px;
+  min-height: 34px;
+  padding-inline: 6px;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+.ws-dock-quantum-input {
+  width: 58px;
+  min-height: 34px;
+  padding-inline: 6px;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+.ws-dock-seg .segmented-btn {
+  min-height: 30px;
+  padding: 3px 9px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.ws-dock-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--state-error);
+  font-size: 0.72rem;
+  font-weight: 700;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-dock-scrubber {
+  padding-top: 2px;
+}
+
+.ws-control-dock .btn--sm {
+  min-height: 34px;
+}
+
+.ws-control-dock .btn--icon.btn--sm {
+  min-width: 34px;
+  padding-inline: 6px;
+}
+
+.ws-essential-input {
+  width: 88px;
+  min-height: 34px;
+  text-align: center;
+}
+
+/* Minimal inline target control inside dock */
+.ws-inline-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.ws-inline-target-label {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+/* Concrete operation result / runtime error pill (hidden when idle) */
+.ws-op-result {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-op-result.is-value {
+  border-color: var(--brand-primary-border);
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+}
+
+.ws-op-result.is-success {
+  border-color: var(--state-push-border);
+  background: var(--state-push-soft);
+  color: var(--state-push);
+}
+
+.ws-op-result.is-muted {
+  color: var(--ink-secondary);
+}
+
+.ws-op-result.is-error {
+  border-color: var(--state-error-border);
+  background: var(--state-error-soft);
+  color: var(--state-error);
+}
+
+/* Hide optional Prev/Next/End text labels on compact laptops to keep 1-row dock */
+@media (min-width: 1024px) and (max-width: 1220px) {
+  .ws-dock-step-label {
+    display: none;
+  }
+
+  .ws-dock-array-input {
+    width: clamp(110px, 14vw, 175px);
+  }
+}
+
+/* Responsive Free Space Refinements */
+@media (max-width: 1023px) {
+  .ws-root {
+    padding-bottom: 12px;
+  }
+
+  .ws-compare-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ws-control-dock .btn--sm,
+  .ws-control-dock .input-field {
+    min-height: 40px;
+  }
+
+  .ws-control-dock .btn--icon.btn--sm {
+    min-width: 40px;
+  }
+
+  .ws-dock-divider {
+    display: none;
+  }
+
+  .ws-dock-main {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .ws-dock-group {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .ws-dock-group--playback {
+    margin-inline-start: 0;
+    justify-content: space-between;
+  }
+
+  .ws-dock-array-input {
+    flex: 1 1 140px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .ws-dock-field {
+    flex: 1 1 200px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-container.page-container--workspace {
+    padding: 6px 8px 14px;
     gap: 6px;
   }
 
-  .fs-ide-btn,
-  .fs-runtime-pill {
+  .fs-topbar.ws-topbar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .fs-topbar-start {
+    flex: 1 1 auto;
+  }
+
+  .page-container--workspace .ws-canvas-card--focused {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .ws-control-dock {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .ws-dock-group--input {
+    justify-content: stretch;
+  }
+
+  .ws-essential-input {
+    flex: 1 1 72px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .ws-dock-group--input > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
     padding-inline: 8px;
-    font-size: 0.74rem;
+  }
+
+  .ws-dock-group--exec {
+    justify-content: space-between;
+  }
+
+  .ws-dock-group--exec > .btn:not(.btn--icon) {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+
+  .ws-dock-field {
+    flex: 1 1 100%;
+  }
+
+  .ws-dock-array-input {
+    flex: 1 1 110px;
+  }
+
+  /* Compact 2-row balanced dock for Stack / Queue / Compare-DS on mobile */
+  .ws-control-dock[data-mode='stack'] .ws-dock-main,
+  .ws-control-dock[data-mode='queue'] .ws-dock-main,
+  .ws-control-dock[data-mode='compare-ds'] .ws-dock-main {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ws-control-dock[data-mode='stack'] .ws-dock-group--input,
+  .ws-control-dock[data-mode='queue'] .ws-dock-group--input,
+  .ws-control-dock[data-mode='compare-ds'] .ws-dock-group--input {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+
+  .ws-control-dock[data-mode='stack'] .ws-dock-group--exec,
+  .ws-control-dock[data-mode='queue'] .ws-dock-group--exec,
+  .ws-control-dock[data-mode='compare-ds'] .ws-dock-group--exec {
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+  }
+
+  .ws-control-dock[data-mode='stack'] .ws-dock-group--playback,
+  .ws-control-dock[data-mode='queue'] .ws-dock-group--playback,
+  .ws-control-dock[data-mode='compare-ds'] .ws-dock-group--playback {
+    width: auto;
+    flex: 0 1 auto;
+    margin-inline-start: auto;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-shell--workspace .top-nav .nav-link {
+    padding: 5px 2px;
+    font-size: 0.64rem;
+    white-space: nowrap;
+  }
+
+  .fs-topbar.ws-topbar {
+    flex-wrap: nowrap;
+    padding: 5px 6px;
+    gap: 4px;
+  }
+
+  .fs-topbar-start {
+    gap: 4px;
+    flex-wrap: nowrap;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .fs-topbar .ws-topic-trigger {
     max-width: 100%;
+    min-width: 0;
+    padding: 4px 6px;
+    gap: 5px;
+    min-height: 36px;
+  }
+
+  .fs-topbar .ws-topic-trigger-cat {
+    display: none;
+  }
+
+  .fs-topbar .ws-topic-trigger-name {
+    font-size: 0.76rem;
+    max-width: 92px;
+  }
+
+  .fs-topbar .btn--sm {
+    min-height: 36px;
+    padding-inline: 7px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+
+  .ws-control-dock {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .ws-dock-main {
+    gap: 6px;
+  }
+
+  .ws-dock-group--input {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .ws-essential-input {
+    flex: 0 0 54px;
+    width: 54px;
+    min-height: 36px;
+    padding-inline: 4px;
+    font-size: 0.78rem;
+  }
+
+  .ws-dock-group--input > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
+    padding-inline: 4px;
+    font-size: 0.73rem;
+    gap: 3px;
+  }
+
+  .ws-dock-group--exec {
+    gap: 4px;
+  }
+
+  .ws-dock-group--exec .btn--sm,
+  .ws-dock-group--playback .btn--sm {
+    min-height: 36px;
+  }
+
+  .ws-dock-group--exec .btn--icon.btn--sm {
+    min-width: 36px;
+  }
+
+  .ws-dock-step-label {
+    display: none;
+  }
+
+  /* Keep Search/CPU inputs neatly wrapped when inside narrow <=480px */
+  .ws-dock-group--input:has(.ws-dock-field),
+  .ws-dock-group--input:has(.ws-dock-seg) {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .fs-topbar .ws-compare-trigger > span,
+  .fs-topbar .ws-compare-exit-btn > span {
+    display: none;
+  }
+
+  .fs-topbar .ws-compare-trigger,
+  .fs-topbar .ws-compare-exit-btn {
+    min-width: 34px;
+    padding-inline: 6px;
+    justify-content: center;
+  }
+
+  .fs-topbar .ws-topic-trigger-name {
+    max-width: 112px;
+  }
+
+  .ws-essential-input {
+    flex: 0 0 48px;
+    width: 48px;
+  }
+
+  .ws-dock-group--input > .btn {
+    font-size: 0.7rem;
+    padding-inline: 3px;
+    gap: 2px;
+  }
+}
+
+/* ==========================================================================
+   SIMULAR Studio Craft — Unified Visual Language for Free Space
+   Extends existing Warm Parchment / Deep Nile & Warm Obsidian / Burnished Brass
+   tokens to match the 3D isometric studio visualizations.
+   ========================================================================== */
+
+@keyframes wsPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 1. Studio Shell Framing, Topbar & Topic Picker */
+.fs-topbar.ws-topbar {
+  background: var(--studio-surface-grad);
+  border: 1px solid var(--border-default);
+  border-radius: 13px;
+  box-shadow: var(--studio-bevel-top), 0 2px 0 var(--border-subtle), var(--shadow-card);
+}
+
+.page-container--workspace .ws-canvas-card--focused {
+  background: var(--studio-surface-grad);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  box-shadow: var(--studio-bevel-top), 0 2px 0 var(--border-subtle), var(--shadow-card);
+}
+
+.ws-topic-chevron {
+  color: var(--ink-muted);
+  transition: transform var(--studio-dur-fast) var(--studio-ease);
+  flex-shrink: 0;
+}
+
+.ws-topic-chevron.is-open {
+  transform: rotate(180deg);
+  color: var(--brand-primary);
+}
+
+.ws-topic-popover {
+  background: var(--studio-surface-grad);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  box-shadow: var(--studio-bevel-top), var(--shadow-overlay);
+  animation: wsPopIn var(--studio-dur-fast) var(--studio-ease);
+}
+
+/* 2. Unified Control Dock Surface */
+.ws-control-dock {
+  background: var(--studio-dock-bg);
+  border: 1px solid var(--border-default);
+  border-radius: 13px;
+  box-shadow: var(--studio-bevel-top), inset 0 -1px 0 rgba(22, 33, 39, 0.05), var(--shadow-pill);
+}
+
+.ws-dock-divider {
+  background: linear-gradient(180deg, transparent, var(--border-default), transparent);
+  height: 24px;
+}
+
+/* 3. Recessed Input Wells, Scrubber & Status Pill (buttons inherit shared components.css / layouts.css) */
+.ws-control-dock .input-field {
+  background: var(--studio-input-bg);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--studio-input-shadow);
+  transition:
+    border-color var(--studio-dur-fast) var(--studio-ease),
+    box-shadow var(--studio-dur-fast) var(--studio-ease),
+    background-color var(--studio-dur-fast) var(--studio-ease);
+}
+
+.ws-control-dock .input-field:focus {
+  border-color: var(--brand-primary);
+  box-shadow: var(--studio-input-shadow), 0 0 0 3px var(--brand-primary-soft);
+}
+
+.ws-control-dock .input-field.is-invalid {
+  border-color: var(--state-error);
+  box-shadow: var(--studio-input-shadow), 0 0 0 3px var(--state-error-soft);
+}
+
+.ws-control-dock .speed-ctrl {
+  min-height: 34px;
+}
+
+.ws-dock-scrubber .scrubber-track {
+  height: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--studio-input-bg);
+  box-shadow: var(--studio-input-shadow);
+}
+
+.ws-dock-scrubber .scrubber-fill {
+  background: linear-gradient(90deg, var(--brand-primary), #1b8b87);
+  transition: width 160ms var(--studio-ease);
+}
+
+.ws-dock-scrubber .scrubber-tick {
+  width: 10px;
+  height: 10px;
+  transition: transform var(--studio-dur-fast) var(--studio-ease), background-color var(--studio-dur-fast) var(--studio-ease);
+}
+
+.ws-dock-scrubber .scrubber-tick.is-current {
+  background: var(--accent-signal-fill);
+  box-shadow: 0 0 0 3px var(--accent-signal-soft);
+}
+
+.ws-op-result {
+  box-shadow: var(--studio-bevel-top), var(--shadow-pill);
+}
+
+@media (max-width: 1023px) {
+  .ws-control-dock .speed-ctrl {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-topic-popover,
+  .ws-compare-popover,
+  .speed-ctrl-popover {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Button-Driven Compare Mode Picker & Scope Toggle (Studio Craft)
+   ========================================================================== */
+.ws-compare-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ws-compare-trigger-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ws-compare-trigger,
+.ws-compare-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.ws-compare-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 0;
+  width: min(296px, calc(100vw - 24px));
+  z-index: var(--z-popover);
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border-default);
+  background: var(--studio-surface-grad);
+  box-shadow: var(--studio-bevel-top), var(--shadow-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: wsPopIn var(--studio-dur-fast) var(--studio-ease);
+}
+
+[data-theme='dark'] .ws-compare-popover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.62);
+}
+
+.ws-compare-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ws-compare-popover-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.ws-compare-primary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--brand-primary-border);
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-size: 0.75rem;
+}
+
+.ws-compare-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ws-compare-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  cursor: pointer;
+  text-align: start;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.ws-compare-option:hover {
+  border-color: var(--brand-primary-border);
+  background: var(--brand-primary-soft);
+}
+
+.ws-compare-option:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.ws-compare-option.is-selected {
+  border-color: var(--accent-signal-fill);
+  background: var(--accent-signal-soft);
+}
+
+.ws-compare-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--brand-primary);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.ws-compare-option.is-selected .ws-compare-option-icon {
+  color: var(--accent-signal);
+  border-color: var(--accent-signal-fill);
+}
+
+.ws-compare-option-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.ws-compare-option-tag {
+  font-size: 0.65rem;
+  padding: 1px 6px;
+}
+
+.ws-compare-option-check {
+  color: var(--accent-signal);
+  flex-shrink: 0;
+}
+
+.ws-compare-popover-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ws-compare-foot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ws-compare-scope .segmented-btn {
+  padding-inline: 8px;
+  min-height: 28px;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 520px) {
+  .ws-compare-popover {
+    position: fixed;
+    top: var(--ws-compare-top, 112px);
+    inset-inline: 12px;
+    width: auto;
+  }
+}
+
+/* ==========================================================================
+   Inline Retained Tools Row (Bottom Control Dock — Studio Craft)
+   ========================================================================== */
+.ws-dock-tools-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.ws-dock-tools-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ws-control-dock .btn--xs {
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 0.76rem;
+  gap: 5px;
+}
+
+.ws-control-dock .btn--icon.btn--xs {
+  min-width: 30px;
+  padding: 5px;
+}
+
+.ws-dock-batch-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ws-dock-count-input {
+  width: 68px;
+  min-height: 30px;
+  padding: 2px 6px;
+  text-align: center;
+  font-size: 0.76rem;
+}
+
+.ws-dock-cpu-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ws-dock-proc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .ws-dock-proc-chip {
+  background: var(--bg-elevated);
+  border-color: var(--border-default);
+}
+
+.ws-dock-proc-id {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--brand-primary);
+}
+
+.ws-dock-proc-input {
+  width: 44px;
+  min-height: 24px;
+  padding: 1px 4px;
+  text-align: center;
+  font-size: 0.74rem;
+}
+
+.ws-dock-proc-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--state-error);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.14s ease;
+}
+
+.ws-dock-proc-del:hover {
+  background: var(--state-error-soft);
+}
+
+.ws-dock-proc-del:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.ws-dock-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+
+.ws-dock-saved-input {
+  width: clamp(92px, 10vw, 134px);
+  min-height: 28px;
+  padding: 2px 7px;
+  font-size: 0.74rem;
+}
+
+.ws-dock-saved-select {
+  width: auto;
+  max-width: 145px;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: 0.74rem;
+}
+
+.ws-btn-danger {
+  color: var(--state-error);
+}
+
+@media (max-width: 1023px) {
+  .ws-control-dock .btn--xs,
+  .ws-dock-count-input,
+  .ws-dock-saved-input,
+  .ws-dock-saved-select {
+    min-height: 34px;
+  }
+
+  .ws-control-dock .btn--icon.btn--xs {
+    min-width: 34px;
+  }
+
+  .ws-dock-proc-input {
+    min-height: 30px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ws-dock-tools-row {
+    gap: 6px;
+  }
+
+  .ws-dock-tools-group {
+    width: 100%;
+  }
+
+  .ws-dock-saved {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .ws-dock-saved-input {
+    flex: 1 1 90px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .ws-dock-saved-select {
+    flex: 1 1 100px;
+    max-width: 100%;
+    min-width: 0;
   }
 }

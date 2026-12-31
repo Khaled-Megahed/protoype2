@@ -3,7 +3,6 @@ export const VALID_VIEWS = new Set([
   'home',
   'explore',
   'workspace',
-  'ide',
   'arena',
   'practice',
   'progress',
@@ -330,14 +329,14 @@ const SUBJECT_TITLES = {
 };
 
 const WORKSTATION_TITLES = {
-  stack: { ar: 'المكدس', en: 'Stack' },
-  queue: { ar: 'الطابور', en: 'Queue' },
-  'linear-search': { ar: 'البحث الخطي', en: 'Linear Search' },
-  'binary-search': { ar: 'البحث الثنائي', en: 'Binary Search' },
-  cpu: { ar: 'جدولة المعالج', en: 'CPU Scheduler' },
-  'compare-search': { ar: 'الخطي ضد الثنائي', en: 'Linear vs Binary' },
-  'compare-ds': { ar: 'المكدس ضد الطابور', en: 'Stack vs Queue' },
-  'compare-cpu': { ar: 'FCFS ضد Round Robin', en: 'FCFS vs Round Robin' },
+  stack: { ar: 'Stack', en: 'Stack' },
+  queue: { ar: 'Queue', en: 'Queue' },
+  'linear-search': { ar: 'Linear Search', en: 'Linear Search' },
+  'binary-search': { ar: 'Binary Search', en: 'Binary Search' },
+  cpu: { ar: 'CPU Scheduling', en: 'CPU Scheduling' },
+  'compare-search': { ar: 'Linear vs Binary', en: 'Linear vs Binary' },
+  'compare-ds': { ar: 'Stack vs Queue', en: 'Stack vs Queue' },
+  'compare-cpu': { ar: 'FCFS vs Round Robin', en: 'FCFS vs Round Robin' },
 };
 
 export function buildDocumentTitle({
@@ -390,10 +389,6 @@ export function buildDocumentTitle({
 
   if (view === 'profile') {
     return isAr ? `ملفي الشخصي | ${brand}` : `Learner Profile | ${brand}`;
-  }
-
-  if (view === 'ide') {
-    return isAr ? `محرر بايثون | ${brand}` : `Python IDE | ${brand}`;
   }
 
   if (view === 'arena') {

@@ -286,21 +286,19 @@ describe('Phase B Regressions: UX-03, UX-04, UX-05 & UX-15', () => {
     );
   });
 
-  it('7.5 round-trips Visual Lab and Python IDE routes and preserves 4 primary nav items with workspace active highlight', () => {
+  it('7.5 round-trips Visual Lab route, preserves 4 primary nav items, and removes standalone Python IDE route', () => {
     assert.equal(parseAppLocation('?view=workspace&comp=queue&lang=en').view, 'workspace');
     assert.equal(parseAppLocation('?view=workspace&comp=queue&lang=en').comp, 'queue');
-    assert.equal(parseAppLocation('?view=ide&lang=en').view, 'ide');
+    assert.equal(parseAppLocation('?view=ide&lang=en').view, 'landing');
     assert.equal(buildAppSearch({ view: 'workspace', comp: 'queue', lang: 'en' }), '?view=workspace&comp=queue&lang=en');
-    assert.equal(buildAppSearch({ view: 'ide', lang: 'en' }), '?view=ide&lang=en');
 
     const headerSrc = fs.readFileSync('src/components/AppHeader.jsx', 'utf8');
     const wsSrc = fs.readFileSync('src/views/FreeWorkspaceView.jsx', 'utf8');
-    const ideSrc = fs.readFileSync('src/views/ContainerIdeView.jsx', 'utf8');
 
-    assert.equal(headerSrc.includes("item.id === 'workspace' && activeView === 'ide'"), true);
+    assert.equal(headerSrc.includes("activeView === 'ide'"), false);
     assert.equal((headerSrc.match(/id: '(home|explore|arena|workspace)'/g) || []).length, 4);
-    assert.equal(wsSrc.includes('<WorkspaceModeSwitcher mode="workspace"'), true);
-    assert.equal(ideSrc.includes('<WorkspaceModeSwitcher mode="ide"'), true);
+    assert.equal(wsSrc.includes('WorkspaceModeSwitcher'), false);
+    assert.equal(fs.existsSync('src/views/ContainerIdeView.jsx'), false);
   });
 
   it('7.6 consolidates Settings to Profile Settings and enforces UX-15 footer copy/presence & logo tooltip', () => {

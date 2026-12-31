@@ -128,25 +128,25 @@ describe('urlRouter', () => {
     assert.equal(isPublicRoute({ view: 'explore' }), false);
     assert.equal(isPublicRoute({ view: 'explore', lesson: 'stack' }), false);
     assert.equal(isPublicRoute({ view: 'workspace' }), false);
-    assert.equal(isPublicRoute({ view: 'ide' }), false);
     assert.equal(isPublicRoute({ view: 'practice' }), false);
     assert.equal(isPublicRoute({ view: 'progress' }), false);
   });
 
-  it('round-trips auth, ide, arena, and verify routes', () => {
+  it('round-trips auth, arena, and verify routes and rejects removed ide route', () => {
     const arenaSearch = buildAppSearch({ view: 'arena', problem: 'balanced-brackets', lang: 'en' });
     const parsedArena = parseAppLocation(arenaSearch);
     assert.equal(parsedArena.view, 'arena');
     assert.equal(parsedArena.problem, 'balanced-brackets');
     assert.equal(parsedArena.lang, 'en');
 
-    const authSearch = buildAppSearch({ view: 'auth', authMode: 'register', next: 'ide', lang: 'ar' });
+    assert.equal(parseAppLocation('?view=ide&lang=en').view, 'landing');
+
+    const authSearch = buildAppSearch({ view: 'auth', authMode: 'register', next: 'workspace', lang: 'ar' });
     const parsedAuth = parseAppLocation(authSearch);
     assert.equal(parsedAuth.view, 'auth');
     assert.equal(parsedAuth.authMode, 'register');
-    assert.equal(parsedAuth.next, 'ide');
+    assert.equal(parsedAuth.next, 'workspace');
 
-    assert.match(buildDocumentTitle({ view: 'ide', lang: 'ar' }), /محرر بايثون/);
     assert.match(buildDocumentTitle({ view: 'arena', lang: 'en' }), /Arena Challenges/);
     assert.equal(
       buildDocumentTitle({ view: 'arena', problem: 'balanced-brackets', lang: 'en' }),
@@ -263,10 +263,10 @@ describe('urlRouter', () => {
     const authRec = parseAppLocation('', {}, '/auth/recover');
     assert.equal(authRec.view, 'auth');
     assert.equal(authRec.authMode, 'recover');
-    const authQueryOverride = parseAppLocation('?auth=register&next=ide&lang=en', {}, '/auth');
+    const authQueryOverride = parseAppLocation('?auth=register&next=workspace&lang=en', {}, '/auth');
     assert.equal(authQueryOverride.view, 'auth');
     assert.equal(authQueryOverride.authMode, 'register');
-    assert.equal(authQueryOverride.next, 'ide');
+    assert.equal(authQueryOverride.next, 'workspace');
     assert.equal(authQueryOverride.lang, 'en');
     const authUnknown = parseAppLocation('', {}, '/auth/unknown');
     assert.equal(authUnknown.view, 'landing');

@@ -47,7 +47,6 @@ const LESSON_KICKER_MAP = {
 const VIEW_KICKER_MAP = {
   explore: { ar: 'البداية: استكشاف الدروس', en: 'Start: Explore Lessons' },
   workspace: { ar: 'البداية: المساحة الحرة', en: 'Start: Free Space' },
-  ide: { ar: 'البداية: محرر بايثون', en: 'Start: Python IDE' },
   practice: { ar: 'البداية: التدريب والاختبارات', en: 'Start: Practice & Exams' },
   progress: { ar: 'البداية: متابعة التقدّم', en: 'Start: Progress Tracking' },
   profile: { ar: 'البداية: ملف المتعلّم', en: 'Start: Learner Profile' },

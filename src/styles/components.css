@@ -643,11 +643,12 @@ input[type='range'] {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transform-origin: bottom center;
+  transform-origin: bottom right;
 }
 
 [dir='rtl'] .simo-chat-window {
   inset-inline-end: max(16px, env(safe-area-inset-left));
+  transform-origin: bottom left;
 }
 
 .simo-chat-header {
@@ -1000,14 +1001,23 @@ input[type='range'] {
 
 @media (min-width: 641px) and (max-width: 1179px) {
   .simo-chat-window {
-    top: 112px;
+    top: 68px;
     bottom: auto;
-    height: min(540px, calc(100dvh - 128px - env(safe-area-inset-bottom)));
+    height: min(540px, calc(100dvh - 84px - env(safe-area-inset-bottom)));
     inset-inline-end: max(16px, env(safe-area-inset-right));
+    transform-origin: top right;
   }
 
   [dir='rtl'] .simo-chat-window {
     inset-inline-end: max(16px, env(safe-area-inset-left));
+    transform-origin: top left;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .simo-chat-window {
+    top: 102px;
+    height: min(540px, calc(100dvh - 118px - env(safe-area-inset-bottom)));
   }
 }
 
@@ -1061,6 +1071,7 @@ input[type='range'] {
     inset-inline-end: 12px;
     width: calc(100vw - 24px);
     height: min(440px, calc(100dvh - 124px - env(safe-area-inset-bottom)));
+    transform-origin: top center;
   }
 
   [dir='rtl'] .simo-chat-window {

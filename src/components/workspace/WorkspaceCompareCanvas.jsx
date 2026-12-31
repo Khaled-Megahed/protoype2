@@ -1,60 +1,53 @@
-import { ArrowUpDown, CheckCircle2, FastForward, Play, Scale, Sparkles } from 'lucide-react';
-import { SceneRenderer } from '../SceneRenderer';
-import { StepExplanation } from '../StepExplanation';
-import { TimelineControls } from '../TimelineControls';
+import { CheckCircle2, Scale } from 'lucide-react';
+import { Scene3DRenderer } from '../viz3d/Scene3DRenderer';
 
 function formatStatusLabel(stepData, isAr) {
   if (!stepData) return isAr ? 'جاهز' : 'Ready';
   if (stepData.foundIndex !== null && stepData.foundIndex !== undefined) {
     if (stepData.foundIndex >= 0) {
       return isAr ? (
-        <>
-          وُجد <bdi dir="ltr">[{stepData.foundIndex}]</bdi>
-        </>
+        <bdi dir="ltr">Found [{stepData.foundIndex}]</bdi>
       ) : (
         `Found [${stepData.foundIndex}]`
       );
     }
     return isAr ? (
-      <>
-        غير موجود <bdi dir="ltr">(-1)</bdi>
-      </>
+      <bdi dir="ltr">Not Found (-1)</bdi>
     ) : (
       'Not Found (-1)'
     );
   }
-  return isAr ? 'جارٍ الفحص' : 'Scanning';
+  return isAr ? 'جارٍ' : 'Running';
 }
 
 /**
- * Synchronized side-by-side comparison canvases for the Workstation:
- * - compare-search: Linear Search vs Binary Search on the exact same array & target
- * - compare-ds:     Stack (LIFO) vs Queue (FIFO) on the exact same sequence
- * - compare-cpu:    FCFS vs Round Robin on the exact same process queue
+ * Synchronized side-by-side comparison canvases for Free Space.
+ * All execution, speed, target, sort, and scrubber controls live in the
+ * Unified Control Dock so comparison modes fit cleanly inside one viewport.
  */
 export function WorkspaceCompareCanvas({
   mode,
+  primarySide = null,
   lang = 'ar',
   freeSpeed = 1,
-  onSpeedSelect,
   // compare-search props
   linearSim = null,
   binarySim = null,
   compareTimeline = null,
-  wasSorted = true,
   searchTarget = null,
-  onSortArray,
+  onSelectTarget = null,
   // compare-ds props
   stackValues = [],
+  stackItems = null,
   stackEvent = null,
-  stackStep = 0,
-  stackTotal = 0,
+  stackOpSeq = 0,
+  stackLastAction = null,
   queueValues = [],
+  queueItems = null,
   queueEvent = null,
-  queueStep = 0,
-  queueTotal = 0,
+  queueOpSeq = 0,
+  queueLastAction = null,
   queueHeadOffset = 0,
-  compareDsLog = { inOrder: [], stackOut: [], queueOut: [] },
   // compare-cpu props
   fcfsSim = null,
   rrSim = null,
@@ -66,7 +59,6 @@ export function WorkspaceCompareCanvas({
   if (mode === 'compare-search' && linearSim && binarySim && compareTimeline) {
     const linTotal = linearSim.totalSteps ?? linearSim.steps?.length ?? 0;
     const binTotal = binarySim.totalSteps ?? binarySim.steps?.length ?? 0;
-    const maxLen = Math.max(linTotal, binTotal);
     const curTick = compareTimeline.currentStep;
 
     const linStepNum = Math.min(curTick, linTotal);
@@ -93,118 +85,20 @@ export function WorkspaceCompareCanvas({
     const linCmpNow = linEvt?.metrics?.comparisons ?? 0;
     const binCmpNow = binEvt?.metrics?.comparisons ?? 0;
 
-    let winnerBadge = isAr ? 'تعادل في عدد المقارنات' : 'Tie in comparisons';
-    if (binCmpFinal > 0 && linCmpFinal > binCmpFinal) {
-      const ratio = (linCmpFinal / binCmpFinal).toFixed(1);
-      const saved = linCmpFinal - binCmpFinal;
-      winnerBadge = isAr
-        ? `Binary أسرع بـ ${ratio}× (وفّر ${saved.toLocaleString()} مقارنة)`
-        : `Binary ${ratio}× faster (saved ${saved.toLocaleString()})`;
-    } else if (linCmpFinal > 0 && binCmpFinal > linCmpFinal) {
-      winnerBadge = isAr
-        ? `Linear فاز بالتوقف المبكر (${linCmpFinal.toLocaleString()} مقابل ${binCmpFinal.toLocaleString()})`
-        : `Linear won via early exit (${linCmpFinal.toLocaleString()} vs ${binCmpFinal.toLocaleString()})`;
-    }
-
-    return (
-      <div className="ws-compare-root">
-        <div className="ws-compare-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Scale size={15} style={{ color: 'var(--brand-primary)' }} />
-            <strong style={{ fontSize: '0.9rem' }}>
-              {isAr ? 'مقارنة: البحث الخطي ضد البحث الثنائي' : 'Linear vs Binary Search'}
-            </strong>
-            <span className="badge badge--mono badge--predict">target = {searchTarget}</span>
+    const linearLane = (
+      <div key="lane-linear" className="ws-compare-lane">
+        <div className="ws-compare-lane-head">
+          <div className="ws-compare-lane-meta">
+            <Scale size={13} style={{ color: 'var(--brand-primary)', flexShrink: 0 }} />
+            <span className="ws-compare-lane-title" dir="ltr">Linear Search</span>
+            <span className="badge badge--mono" dir="ltr">
+              {linCmpNow.toLocaleString()}/{linCmpFinal.toLocaleString()} cmp
+            </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            {maxLen > 24 && (
-              <button
-                type="button"
-                className="btn btn--sm btn--subtle"
-                onClick={() => compareTimeline.jumpToEnd?.()}
-              >
-                <FastForward size={13} />
-                <span>{isAr ? 'النتيجة النهائية' : 'Jump to End'}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn btn--sm btn--signal"
-              disabled={maxLen === 0}
-              onClick={() => compareTimeline.startPlaybackFromBeginning(maxLen)}
-            >
-              <Play size={14} />
-              <span>{isAr ? 'تشغيل السباق' : 'Run Race'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Live Scoreboard */}
-        <div className="ws-compare-scoreboard">
-          <div className="ws-compare-stat">
-            <div className="ws-compare-stat-head">
-              <strong>Linear Search</strong>
-              <span className="badge badge--mono">O(n)</span>
-            </div>
-            <div className="ws-compare-stat-val font-mono">
-              <bdi dir="ltr">
-                {linCmpNow.toLocaleString()} / {linCmpFinal.toLocaleString()}
-              </bdi>{' '}
-              <span className="ws-compare-stat-dim">{isAr ? 'مقارنة' : 'cmp'}</span>
-            </div>
+          <div className="ws-compare-lane-meta">
             <span className={`badge ${linEvt?.foundIndex >= 0 ? 'badge--push' : ''}`}>
               {formatStatusLabel(linEvt, isAr)}
             </span>
-          </div>
-
-          <div className="ws-compare-stat is-highlight">
-            <div className="ws-compare-stat-head">
-              <strong>Binary Search</strong>
-              <span className="badge badge--mono badge--brand">O(log n)</span>
-            </div>
-            <div className="ws-compare-stat-val font-mono">
-              <bdi dir="ltr">
-                {binCmpNow.toLocaleString()} / {binCmpFinal.toLocaleString()}
-              </bdi>{' '}
-              <span className="ws-compare-stat-dim">{isAr ? 'مقارنة' : 'cmp'}</span>
-            </div>
-            <span className={`badge ${binEvt?.foundIndex >= 0 ? 'badge--push' : ''}`}>
-              {formatStatusLabel(binEvt, isAr)}
-            </span>
-          </div>
-
-          <div className="ws-compare-stat ws-compare-stat--winner">
-            <div className="ws-compare-stat-head">
-              <Sparkles size={13} style={{ color: 'var(--accent-signal)' }} />
-              <strong>{isAr ? 'خلاصة السباق' : 'Race Summary'}</strong>
-            </div>
-            <div className="ws-compare-winner-text">{winnerBadge}</div>
-            <span className="ws-compare-stat-dim" style={{ fontSize: '0.73rem' }}>
-              {isAr
-                ? `طول المصفوفة n = ${(linearSim.array || []).length.toLocaleString()}`
-                : `Array length n = ${(linearSim.array || []).length.toLocaleString()}`}
-            </span>
-          </div>
-        </div>
-
-        {!wasSorted && (
-          <div className="alert-box alert-box--info" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <span style={{ fontSize: '0.8rem' }}>
-              {isAr
-                ? 'المصفوفة غير مرتّبة: يفحص البحث الخطي الترتيب الأصلي بينما يعمل الثنائي على نسخة مرتّبة.'
-                : 'Array is unsorted: Linear scans the original order while Binary uses a sorted copy.'}
-            </span>
-            <button type="button" className="btn btn--sm btn--primary" onClick={onSortArray}>
-              <ArrowUpDown size={13} />
-              <span>{isAr ? 'رتّب المصفوفة للمقارنة العادلة' : 'Sort for Fair Race'}</span>
-            </button>
-          </div>
-        )}
-
-        {/* Dual Synchronized Lanes */}
-        <div className="ws-compare-lane">
-          <div className="ws-compare-lane-head">
-            <span className="ws-compare-lane-title" dir="ltr">1. Linear Search (O(n))</span>
             {linStepNum > 0 && linStepNum === linTotal && curTick > linTotal && (
               <span className="badge badge--push">
                 <CheckCircle2 size={11} />
@@ -212,27 +106,34 @@ export function WorkspaceCompareCanvas({
               </span>
             )}
           </div>
-          <SceneRenderer
-            componentType="linear-search"
-            currentStepData={linEvt}
-            currentStep={linStepNum}
-            totalSteps={linTotal}
-            hasExecuted={true}
-            lang={lang}
-            animSpeed={freeSpeed}
-            fallbackState={{ array: linearSim.array || [], target: searchTarget }}
-          />
-          <StepExplanation
-            currentEvent={linEvt}
-            hasExecuted={true}
-            lang={lang}
-            componentType="linear-search"
-          />
         </div>
+        <Scene3DRenderer
+          componentType="linear-search"
+          currentStepData={linEvt}
+          currentStep={linStepNum}
+          totalSteps={linTotal}
+          lang={lang}
+          animSpeed={freeSpeed}
+          compact={true}
+          onSelectTarget={onSelectTarget}
+          fallbackState={{ array: linearSim.array || [], target: searchTarget }}
+        />
+      </div>
+    );
 
-        <div className="ws-compare-lane">
-          <div className="ws-compare-lane-head">
-            <span className="ws-compare-lane-title" dir="ltr">2. Binary Search (O(log n))</span>
+    const binaryLane = (
+      <div key="lane-binary" className="ws-compare-lane">
+        <div className="ws-compare-lane-head">
+          <div className="ws-compare-lane-meta">
+            <span className="ws-compare-lane-title" dir="ltr">Binary Search</span>
+            <span className="badge badge--mono badge--brand" dir="ltr">
+              {binCmpNow.toLocaleString()}/{binCmpFinal.toLocaleString()} cmp
+            </span>
+          </div>
+          <div className="ws-compare-lane-meta">
+            <span className={`badge ${binEvt?.foundIndex >= 0 ? 'badge--push' : ''}`}>
+              {formatStatusLabel(binEvt, isAr)}
+            </span>
             {binStepNum > 0 && binStepNum === binTotal && curTick > binTotal && (
               <span className="badge badge--push">
                 <CheckCircle2 size={11} />
@@ -240,112 +141,87 @@ export function WorkspaceCompareCanvas({
               </span>
             )}
           </div>
-          <SceneRenderer
-            componentType="binary-search"
-            currentStepData={binEvt}
-            currentStep={binStepNum}
-            totalSteps={binTotal}
-            hasExecuted={true}
-            lang={lang}
-            animSpeed={freeSpeed}
-            fallbackState={{ array: binarySim.sortedArray || [], target: searchTarget }}
-          />
-          <StepExplanation
-            currentEvent={binEvt}
-            hasExecuted={true}
-            lang={lang}
-            componentType="binary-search"
-          />
         </div>
-
-        <TimelineControls
-          currentStep={compareTimeline.currentStep}
-          totalSteps={compareTimeline.totalSteps}
-          isPlaying={compareTimeline.isPlaying}
-          speed={compareTimeline.speed}
-          onTogglePlay={compareTimeline.togglePlay}
-          onNext={compareTimeline.nextStep}
-          onPrev={compareTimeline.prevStep}
-          onReset={compareTimeline.reset}
-          onChangeSpeed={onSpeedSelect}
-          onGoToStep={compareTimeline.goToStep}
+        <Scene3DRenderer
+          componentType="binary-search"
+          currentStepData={binEvt}
+          currentStep={binStepNum}
+          totalSteps={binTotal}
           lang={lang}
+          animSpeed={freeSpeed}
+          compact={true}
+          onSelectTarget={onSelectTarget}
+          fallbackState={{ array: binarySim.sortedArray || [], target: searchTarget }}
         />
+      </div>
+    );
+
+    const lanes = primarySide === 'binary-search' ? [binaryLane, linearLane] : [linearLane, binaryLane];
+
+    return (
+      <div className="ws-compare-root">
+        <div className="ws-compare-cols">{lanes}</div>
       </div>
     );
   }
 
   if (mode === 'compare-ds') {
-    const inOrder = compareDsLog?.inOrder || [];
-    const stackOut = compareDsLog?.stackOut || [];
-    const queueOut = compareDsLog?.queueOut || [];
+    const stackLane = (
+      <div key="lane-stack" className="ws-compare-lane">
+        <div className="ws-compare-lane-head">
+          <div className="ws-compare-lane-meta">
+            <Scale size={13} style={{ color: 'var(--brand-primary)', flexShrink: 0 }} />
+            <span className="ws-compare-lane-title" dir="ltr">Stack</span>
+            <span className="badge badge--mono badge--brand" dir="ltr">LIFO</span>
+          </div>
+          <span className="badge badge--mono" dir="ltr">n = {stackValues.length}</span>
+        </div>
+        <Scene3DRenderer
+          componentType="stack"
+          currentStepData={stackEvent}
+          currentStep={0}
+          totalSteps={0}
+          lang={lang}
+          animSpeed={freeSpeed}
+          compact={true}
+          stackItems={stackItems}
+          opSeq={stackOpSeq}
+          lastAction={stackLastAction}
+          fallbackState={{ stack: stackValues }}
+        />
+      </div>
+    );
+
+    const queueLane = (
+      <div key="lane-queue" className="ws-compare-lane">
+        <div className="ws-compare-lane-head">
+          <div className="ws-compare-lane-meta">
+            <span className="ws-compare-lane-title" dir="ltr">Queue</span>
+            <span className="badge badge--mono badge--push" dir="ltr">FIFO</span>
+          </div>
+          <span className="badge badge--mono" dir="ltr">n = {queueValues.length}</span>
+        </div>
+        <Scene3DRenderer
+          componentType="queue"
+          currentStepData={queueEvent}
+          currentStep={0}
+          totalSteps={0}
+          lang={lang}
+          animSpeed={freeSpeed}
+          compact={true}
+          queueItems={queueItems}
+          opSeq={queueOpSeq}
+          lastAction={queueLastAction}
+          fallbackState={{ queue: queueValues, headOffset: queueHeadOffset }}
+        />
+      </div>
+    );
+
+    const lanes = primarySide === 'queue' ? [queueLane, stackLane] : [stackLane, queueLane];
 
     return (
       <div className="ws-compare-root">
-        <div className="ws-compare-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Scale size={15} style={{ color: 'var(--brand-primary)' }} />
-            <strong style={{ fontSize: '0.9rem' }}>
-              {isAr ? 'مقارنة: المكدس (LIFO) ضد الطابور (FIFO)' : 'Stack (LIFO) vs Queue (FIFO)'}
-            </strong>
-          </div>
-        </div>
-
-        <div className="ws-compare-scoreboard">
-          <div className="ws-compare-stat">
-            <div className="ws-compare-stat-head">
-              <strong>{isAr ? 'ترتيب الدخول' : 'In Order'}</strong>
-            </div>
-            <code className="ws-compare-order" dir="ltr">
-              [{inOrder.length ? inOrder.join(', ') : '—'}]
-            </code>
-          </div>
-          <div className="ws-compare-stat">
-            <div className="ws-compare-stat-head">
-              <strong>{isAr ? 'خروج Stack (LIFO)' : 'Stack Out (LIFO)'}</strong>
-              <span className="badge badge--pop">{isAr ? 'معكوس' : 'Reversed'}</span>
-            </div>
-            <code className="ws-compare-order" dir="ltr">
-              [{stackOut.length ? stackOut.join(', ') : '—'}]
-            </code>
-          </div>
-          <div className="ws-compare-stat is-highlight">
-            <div className="ws-compare-stat-head">
-              <strong>{isAr ? 'خروج Queue (FIFO)' : 'Queue Out (FIFO)'}</strong>
-              <span className="badge badge--push">{isAr ? 'نفس الترتيب' : 'Preserved'}</span>
-            </div>
-            <code className="ws-compare-order" dir="ltr">
-              [{queueOut.length ? queueOut.join(', ') : '—'}]
-            </code>
-          </div>
-        </div>
-
-        <div className="ws-compare-cols">
-          <div className="ws-compare-lane">
-            <SceneRenderer
-              componentType="stack"
-              currentStepData={stackEvent}
-              currentStep={stackStep}
-              totalSteps={stackTotal}
-              hasExecuted={true}
-              lang={lang}
-              animSpeed={freeSpeed}
-              fallbackState={{ stack: stackValues }}
-            />
-          </div>
-          <div className="ws-compare-lane">
-            <SceneRenderer
-              componentType="queue"
-              currentStepData={queueEvent}
-              currentStep={queueStep}
-              totalSteps={queueTotal}
-              hasExecuted={true}
-              lang={lang}
-              animSpeed={freeSpeed}
-              fallbackState={{ queue: queueValues, headOffset: queueHeadOffset }}
-            />
-          </div>
-        </div>
+        <div className="ws-compare-cols">{lanes}</div>
       </div>
     );
   }
@@ -354,7 +230,6 @@ export function WorkspaceCompareCanvas({
   if (mode === 'compare-cpu' && fcfsSim && rrSim && compareTimeline) {
     const fcfsSteps = fcfsSim.steps || [];
     const rrSteps = rrSim.steps || [];
-    const maxLen = Math.max(fcfsSteps.length, rrSteps.length);
     const curTick = compareTimeline.currentStep;
 
     const fcfsNum = Math.min(curTick, fcfsSteps.length);
@@ -365,119 +240,72 @@ export function WorkspaceCompareCanvas({
     const fcfsFinal = fcfsSteps[fcfsSteps.length - 1]?.metrics || {};
     const rrFinal = rrSteps[rrSteps.length - 1]?.metrics || {};
 
+    const fcfsLane = (
+      <div key="lane-fcfs" className="ws-compare-lane">
+        <div className="ws-compare-lane-head">
+          <div className="ws-compare-lane-meta">
+            <Scale size={13} style={{ color: 'var(--brand-primary)', flexShrink: 0 }} />
+            <span className="ws-compare-lane-title" dir="ltr">FCFS</span>
+          </div>
+          <div className="ws-compare-lane-meta" dir="ltr">
+            <span className="badge badge--mono">
+              Avg Wait: {fcfsEvt?.metrics?.avgWaiting ?? fcfsFinal.avgWaiting ?? 0}
+            </span>
+            <span className="badge badge--mono">
+              Switches: {fcfsFinal.contextSwitches ?? 0}
+            </span>
+          </div>
+        </div>
+        <Scene3DRenderer
+          componentType="cpu"
+          currentStepData={fcfsEvt}
+          currentStep={fcfsNum}
+          totalSteps={fcfsSteps.length}
+          lang={lang}
+          animSpeed={freeSpeed}
+          compact={true}
+          onGoToStep={compareTimeline.goToStep}
+          fallbackState={{ processes: cpuProcesses, totalBurst: fcfsSim.totalBurst, algorithmLabel: 'FCFS' }}
+        />
+      </div>
+    );
+
+    const rrLane = (
+      <div key="lane-rr" className="ws-compare-lane">
+        <div className="ws-compare-lane-head">
+          <div className="ws-compare-lane-meta">
+            <span className="ws-compare-lane-title" dir="ltr">
+              Round Robin (q={cpuQuantum})
+            </span>
+          </div>
+          <div className="ws-compare-lane-meta" dir="ltr">
+            <span className="badge badge--mono badge--brand">
+              Avg Wait: {rrEvt?.metrics?.avgWaiting ?? rrFinal.avgWaiting ?? 0}
+            </span>
+            <span className="badge badge--mono">
+              Switches: {rrFinal.contextSwitches ?? 0}
+            </span>
+          </div>
+        </div>
+        <Scene3DRenderer
+          componentType="cpu"
+          currentStepData={rrEvt}
+          currentStep={rrNum}
+          totalSteps={rrSteps.length}
+          lang={lang}
+          animSpeed={freeSpeed}
+          compact={true}
+          onGoToStep={compareTimeline.goToStep}
+          fallbackState={{ processes: cpuProcesses, totalBurst: rrSim.totalBurst, algorithmLabel: `Round Robin (q=${cpuQuantum})` }}
+        />
+      </div>
+    );
+
+    const lanes = primarySide === 'rr' ? [rrLane, fcfsLane] : [fcfsLane, rrLane];
+
     return (
       <div className="ws-compare-root">
-        <div className="ws-compare-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Scale size={15} style={{ color: 'var(--brand-primary)' }} />
-            <strong style={{ fontSize: '0.9rem' }}>
-              {isAr ? `مقارنة: FCFS ضد Round Robin (q=${cpuQuantum})` : `FCFS vs Round Robin (q=${cpuQuantum})`}
-            </strong>
-          </div>
-          <button
-            type="button"
-            className="btn btn--sm btn--signal"
-            disabled={maxLen === 0}
-            onClick={() => compareTimeline.startPlaybackFromBeginning(maxLen)}
-          >
-            <Play size={14} />
-            <span>{isAr ? 'تشغيل المقارنة' : 'Run Comparison'}</span>
-          </button>
-        </div>
-
-        <div className="ws-compare-scoreboard">
-          <div className="ws-compare-stat">
-            <div className="ws-compare-stat-head">
-              <strong>FCFS</strong>
-              <span className="badge">{isAr ? 'غير استباقي' : 'Non-preemptive'}</span>
-            </div>
-            <div className="ws-compare-stat-val font-mono">
-              <bdi dir="ltr">{fcfsEvt?.metrics?.avgWaiting ?? fcfsFinal.avgWaiting ?? 0}</bdi>
-              <span className="ws-compare-stat-dim"> {isAr ? 'متوسط انتظار' : 'avg wait'}</span>
-            </div>
-            <span className="badge">
-              {isAr ? (
-                <>
-                  تبديلات: <bdi dir="ltr">{fcfsFinal.contextSwitches ?? 0}</bdi>
-                </>
-              ) : (
-                `Switches: ${fcfsFinal.contextSwitches ?? 0}`
-              )}
-            </span>
-          </div>
-
-          <div className="ws-compare-stat is-highlight">
-            <div className="ws-compare-stat-head">
-              <strong>Round Robin (<bdi dir="ltr">q={cpuQuantum}</bdi>)</strong>
-              <span className="badge badge--brand">{isAr ? 'استباقي' : 'Preemptive'}</span>
-            </div>
-            <div className="ws-compare-stat-val font-mono">
-              <bdi dir="ltr">{rrEvt?.metrics?.avgWaiting ?? rrFinal.avgWaiting ?? 0}</bdi>
-              <span className="ws-compare-stat-dim"> {isAr ? 'متوسط انتظار' : 'avg wait'}</span>
-            </div>
-            <span className="badge">
-              {isAr ? (
-                <>
-                  تبديلات: <bdi dir="ltr">{rrFinal.contextSwitches ?? 0}</bdi>
-                </>
-              ) : (
-                `Switches: ${rrFinal.contextSwitches ?? 0}`
-              )}
-            </span>
-          </div>
-        </div>
-
-        <div className="ws-compare-lane">
-          <SceneRenderer
-            componentType="cpu"
-            currentStepData={fcfsEvt}
-            currentStep={fcfsNum}
-            totalSteps={fcfsSteps.length}
-            hasExecuted={true}
-            lang={lang}
-            animSpeed={freeSpeed}
-            fallbackState={{ processes: cpuProcesses, totalBurst: fcfsSim.totalBurst, algorithmLabel: 'FCFS' }}
-          />
-          <StepExplanation
-            currentEvent={fcfsEvt}
-            hasExecuted={true}
-            lang={lang}
-            componentType="cpu"
-          />
-        </div>
-
-        <div className="ws-compare-lane">
-          <SceneRenderer
-            componentType="cpu"
-            currentStepData={rrEvt}
-            currentStep={rrNum}
-            totalSteps={rrSteps.length}
-            hasExecuted={true}
-            lang={lang}
-            animSpeed={freeSpeed}
-            fallbackState={{ processes: cpuProcesses, totalBurst: rrSim.totalBurst, algorithmLabel: `Round Robin (q=${cpuQuantum})` }}
-          />
-          <StepExplanation
-            currentEvent={rrEvt}
-            hasExecuted={true}
-            lang={lang}
-            componentType="cpu"
-          />
-        </div>
-
-        <TimelineControls
-          currentStep={compareTimeline.currentStep}
-          totalSteps={compareTimeline.totalSteps}
-          isPlaying={compareTimeline.isPlaying}
-          speed={compareTimeline.speed}
-          onTogglePlay={compareTimeline.togglePlay}
-          onNext={compareTimeline.nextStep}
-          onPrev={compareTimeline.prevStep}
-          onReset={compareTimeline.reset}
-          onChangeSpeed={onSpeedSelect}
-          onGoToStep={compareTimeline.goToStep}
-          lang={lang}
-        />
+        <div className="ws-compare-cols">{lanes}</div>
       </div>
     );
   }

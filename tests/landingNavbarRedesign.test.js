@@ -41,7 +41,7 @@ describe('Website-Wide Reference Redesign & Landing/Navbar Regressions', () => {
     assert.match(header, /nav-start-cluster/);
     assert.match(header, /nav-landing-cta/);
     assert.equal((header.match(/id: '(home|explore|arena|workspace)'/g) || []).length, 4);
-    assert.match(header, /item\.id === 'workspace' && activeView === 'ide'/);
+    assert.equal(header.includes("activeView === 'ide'"), false);
     assert.match(header, /الصفحة التعريفية/);
   });
 

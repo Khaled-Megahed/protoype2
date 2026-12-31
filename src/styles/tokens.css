@@ -94,6 +94,21 @@
   --shadow-overlay: 0 18px 44px -14px rgba(22, 33, 39, 0.22),
     0 0 0 1px var(--border-default);
 
+  /* Studio Craft Material & Motion Tokens (matches viz3d Light) */
+  --studio-tray-bg: #f4eee3;
+  --studio-surface-grad: linear-gradient(180deg, #ffffff 0%, #f9f5ed 100%);
+  --studio-dock-bg: linear-gradient(180deg, #f8f3ea 0%, #efe7d9 100%);
+  --studio-bevel-top: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --studio-cell-grad: linear-gradient(180deg, #ffffff 0%, #f5efe4 100%);
+  --studio-cell-lip: #cfc3af;
+  --studio-cell-shadow: 0 3px 8px -3px rgba(107, 73, 40, 0.16);
+  --studio-cell-shadow-lift: 0 8px 16px -6px rgba(107, 73, 40, 0.24);
+  --studio-input-bg: #fcfaf6;
+  --studio-input-shadow: inset 0 1.5px 3px rgba(22, 33, 39, 0.08);
+  --studio-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --studio-dur-fast: 150ms;
+  --studio-dur-mid: 240ms;
+
   /* Typography */
   --font-ar: 'Thmanyah Sans', 'IBM Plex Sans Arabic', 'Space Grotesk', system-ui,
     -apple-system, sans-serif;
@@ -203,6 +218,21 @@
     0 16px 32px -12px rgba(0, 0, 0, 0.62);
   --shadow-overlay: 0 24px 50px -12px rgba(0, 0, 0, 0.72),
     0 0 0 1px var(--border-default);
+
+  /* Studio Craft Material & Motion Tokens (matches viz3d Dark) */
+  --studio-tray-bg: #171410;
+  --studio-surface-grad: linear-gradient(180deg, #221e19 0%, #1a1713 100%);
+  --studio-dock-bg: linear-gradient(180deg, #25201b 0%, #1c1814 100%);
+  --studio-bevel-top: inset 0 1px 0 rgba(255, 244, 224, 0.1);
+  --studio-cell-grad: linear-gradient(180deg, #342e27 0%, #26211c 100%);
+  --studio-cell-lip: #120f0c;
+  --studio-cell-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.48);
+  --studio-cell-shadow-lift: 0 10px 20px -4px rgba(0, 0, 0, 0.68);
+  --studio-input-bg: #15120f;
+  --studio-input-shadow: inset 0 1.5px 4px rgba(0, 0, 0, 0.48);
+  --studio-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --studio-dur-fast: 150ms;
+  --studio-dur-mid: 240ms;
 }
 
 *,

@@ -9,23 +9,15 @@ export const WORKSTATION_TOPIC_GROUPS = [
       {
         id: 'stack',
         icon: Layers,
-        ar: 'المكدس (Stack)',
-        en: 'Stack (LIFO)',
-        fullAr: 'المكدس (Stack — LIFO)',
-        fullEn: 'Stack (LIFO)',
-        time: 'O(1)',
-        space: 'O(n)',
-        keywords: 'stack lifo push pop peek memory ram heap مكدس',
+        ar: 'Stack',
+        en: 'Stack',
+        keywords: 'stack lifo push pop peek مكدس',
       },
       {
         id: 'queue',
         icon: ListOrdered,
-        ar: 'الطابور (Queue)',
-        en: 'Queue (FIFO)',
-        fullAr: 'الطابور (Queue — FIFO)',
-        fullEn: 'Queue (FIFO)',
-        time: 'O(1)',
-        space: 'O(n)',
+        ar: 'Queue',
+        en: 'Queue',
         keywords: 'queue fifo enqueue dequeue circular modulo طابور دائري',
       },
     ],
@@ -38,23 +30,15 @@ export const WORKSTATION_TOPIC_GROUPS = [
       {
         id: 'linear-search',
         icon: Search,
-        ar: 'البحث الخطي',
+        ar: 'Linear Search',
         en: 'Linear Search',
-        fullAr: 'البحث الخطي — Linear Search O(n)',
-        fullEn: 'Linear Search (O(n))',
-        time: 'O(n)',
-        space: 'O(1)',
         keywords: 'linear search sequential unsorted scan array بحث خطي',
       },
       {
         id: 'binary-search',
         icon: Sparkles,
-        ar: 'البحث الثنائي',
+        ar: 'Binary Search',
         en: 'Binary Search',
-        fullAr: 'البحث الثنائي — Binary Search O(log n)',
-        fullEn: 'Binary Search (O(log n))',
-        time: 'O(log n)',
-        space: 'O(1)',
         keywords: 'binary search sorted midpoint halving array بحث ثنائي',
       },
     ],
@@ -67,13 +51,9 @@ export const WORKSTATION_TOPIC_GROUPS = [
       {
         id: 'cpu',
         icon: Cpu,
-        ar: 'جدولة المعالج (CPU)',
+        ar: 'CPU Scheduling',
         en: 'CPU Scheduling',
-        fullAr: 'جدولة المعالج (FCFS / Round Robin)',
-        fullEn: 'CPU Scheduling (FCFS / Round Robin)',
-        time: 'O(n)',
-        space: 'O(n)',
-        keywords: 'cpu scheduling fcfs round robin quantum gantt pcb معالج جدولة',
+        keywords: 'cpu scheduling fcfs round robin quantum gantt معالج جدولة',
       },
     ],
   },
@@ -84,42 +64,24 @@ export const WORKSTATION_COMPARISONS = [
     id: 'compare-search',
     icon: Scale,
     groupId: 'algorithms',
-    ar: 'الخطي ضد الثنائي',
+    ar: 'Linear vs Binary Search',
     en: 'Linear vs Binary Search',
-    fullAr: 'مقارنة: البحث الخطي ضد البحث الثنائي',
-    fullEn: 'Compare: Linear vs Binary Search',
-    descAr: 'نفس المصفوفة والهدف • عدّاد المقارنات والتسريع',
-    descEn: 'Same array & target • comparison race & speedup',
-    time: 'O(n) vs O(log n)',
-    space: 'O(1)',
     keywords: 'compare linear binary search race speed مقارنة بحث خطي ثنائي',
   },
   {
     id: 'compare-ds',
     icon: Columns2,
     groupId: 'data-structures',
-    ar: 'المكدس ضد الطابور',
+    ar: 'Stack vs Queue',
     en: 'Stack vs Queue',
-    fullAr: 'مقارنة: المكدس (LIFO) ضد الطابور (FIFO)',
-    fullEn: 'Compare: Stack (LIFO) vs Queue (FIFO)',
-    descAr: 'نفس العناصر المدخلة • مقارنة ترتيب الخروج',
-    descEn: 'Same inputs • compare exit order live',
-    time: 'O(1)',
-    space: 'O(n)',
     keywords: 'compare stack queue lifo fifo مقارنة مكدس طابور',
   },
   {
     id: 'compare-cpu',
     icon: Columns2,
     groupId: 'systems',
-    ar: 'FCFS ضد Round Robin',
+    ar: 'FCFS vs Round Robin',
     en: 'FCFS vs Round Robin',
-    fullAr: 'مقارنة: FCFS ضد Round Robin',
-    fullEn: 'Compare: FCFS vs Round Robin',
-    descAr: 'نفس العمليات • Gantt ومعدل الانتظار والتبديل',
-    descEn: 'Same processes • Gantt, Avg Wait & switches',
-    time: 'O(n)',
-    space: 'O(n)',
     keywords: 'compare cpu fcfs round robin gantt quantum مقارنة معالج',
   },
 ];
@@ -161,4 +123,57 @@ export function getDefaultSingleForCompare(id) {
   if (id === 'compare-ds') return 'stack';
   if (id === 'compare-cpu') return 'cpu';
   return id;
+}
+
+const COMPARE_ENTITIES = {
+  stack: { id: 'stack', label: 'Stack', tag: 'LIFO', icon: Layers, compareMode: 'compare-ds' },
+  queue: { id: 'queue', label: 'Queue', tag: 'FIFO', icon: ListOrdered, compareMode: 'compare-ds' },
+  'linear-search': { id: 'linear-search', label: 'Linear Search', tag: 'Sequential', icon: Search, compareMode: 'compare-search' },
+  'binary-search': { id: 'binary-search', label: 'Binary Search', tag: 'Sorted', icon: Sparkles, compareMode: 'compare-search' },
+  fcfs: { id: 'fcfs', label: 'FCFS', tag: 'FCFS', icon: Cpu, compareMode: 'compare-cpu' },
+  rr: { id: 'rr', label: 'Round Robin', tag: 'Quantum', icon: Cpu, compareMode: 'compare-cpu' },
+};
+
+const COMPARE_MATRIX = {
+  stack: ['queue'],
+  queue: ['stack'],
+  'linear-search': ['binary-search'],
+  'binary-search': ['linear-search'],
+  fcfs: ['rr'],
+  rr: ['fcfs'],
+};
+
+/**
+ * Derives context-aware comparison candidates strictly from the actually
+ * supported Free Space comparison engine (never offers unsupported pairs).
+ */
+export function getComparisonContext(topicId, { cpuAlgo = 'rr', primarySide = null } = {}) {
+  let primaryKey = null;
+  let activeCandidateId = null;
+
+  if (topicId === 'compare-ds') {
+    primaryKey = primarySide === 'queue' ? 'queue' : 'stack';
+    activeCandidateId = primaryKey === 'queue' ? 'stack' : 'queue';
+  } else if (topicId === 'compare-search') {
+    primaryKey = primarySide === 'binary-search' ? 'binary-search' : 'linear-search';
+    activeCandidateId = primaryKey === 'binary-search' ? 'linear-search' : 'binary-search';
+  } else if (topicId === 'compare-cpu') {
+    primaryKey = primarySide === 'rr' ? 'rr' : 'fcfs';
+    activeCandidateId = primaryKey === 'rr' ? 'fcfs' : 'rr';
+  } else if (topicId === 'cpu') {
+    primaryKey = cpuAlgo === 'fcfs' ? 'fcfs' : 'rr';
+  } else if (COMPARE_MATRIX[topicId]) {
+    primaryKey = topicId;
+  }
+
+  if (!primaryKey || !COMPARE_ENTITIES[primaryKey]) {
+    return { primary: null, activeCandidateId: null, candidates: [] };
+  }
+
+  const candidateIds = COMPARE_MATRIX[primaryKey] || [];
+  return {
+    primary: COMPARE_ENTITIES[primaryKey],
+    activeCandidateId,
+    candidates: candidateIds.map((cid) => COMPARE_ENTITIES[cid]).filter(Boolean),
+  };
 }

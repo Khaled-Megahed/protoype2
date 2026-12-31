@@ -45,7 +45,7 @@ export const SUBJECT_CATALOG = [
         summaryAr:
           'درس كامل خطوة بخطوة: مفهوم المكدس، Push و Pop، تتبع كود بايثون، وتحدي Balanced Brackets.',
         summaryEn:
-          'Step-by-step interactive lab: Stack theory, Push/Pop motion, Python IDE trace, and Balanced Brackets.',
+          'Step-by-step interactive lab: Stack theory, Push/Pop motion, Python code trace, and Balanced Brackets.',
       },
       {
         id: 'queue',
@@ -59,7 +59,7 @@ export const SUBJECT_CATALOG = [
         summaryAr:
           'مسار كامل من 15 درساً: مفهوم FIFO، الطابور الدائري في الذاكرة، كود Python، وتحدي البطاطا الساخنة.',
         summaryEn:
-          'Full 15-lesson interactive track: FIFO concept, Circular RAM buffer, Python IDE, and Hot Potato challenge.',
+          'Full 15-lesson interactive track: FIFO concept, Circular RAM buffer, Python code, and Hot Potato challenge.',
       },
       {
         id: 'linked-list',

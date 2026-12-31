@@ -29,7 +29,7 @@ describe('bundle boundary hygiene (lazy-only imports)', () => {
       }
 
       // Heavy views must only be imported via React.lazy dynamic import
-      for (const lazyView of ['PracticeView', 'AuthView', 'ContainerIdeView', 'ArenaView']) {
+      for (const lazyView of ['PracticeView', 'AuthView', 'ArenaView']) {
         const staticHit = staticImports.find((line) => line.includes(lazyView));
         assert.equal(staticHit, undefined, `Static import of ${lazyView} in ${relPath}`);
       }

@@ -12,6 +12,7 @@ export function SceneRenderer({
   lang = 'ar',
   fallbackState = null,
   animSpeed = 1,
+  showSnapshotStrip = true,
 }) {
   const isAr = lang === 'ar';
 
@@ -26,6 +27,7 @@ export function SceneRenderer({
         hasExecuted={hasExecuted}
         lang={lang}
         animSpeed={animSpeed}
+        showSnapshotStrip={showSnapshotStrip}
       />
     );
   }
@@ -95,55 +97,84 @@ export function SceneRenderer({
             </span>
           </div>
 
-          <div className="queue-track">
-            <AnimatePresence mode="popLayout" initial={false}>
-              {queue.map((val, idx) => {
+          {queue.length > 20 ? (
+            <VirtualizedCellStrip
+              count={queue.length}
+              itemWidth={76}
+              height={84}
+              focusIndex={currentStepData?.op === 'enqueue' ? queue.length - 1 : 0}
+              lang={lang}
+              renderItem={(idx) => {
+                const val = queue[idx];
                 const isFront = idx === 0;
                 const isRear = idx === queue.length - 1;
                 return (
-                  <motion.div
-                    key={`q-${headOffset + idx}-${String(val)}`}
-                    layout
-                    initial={{ opacity: 0, x: 72, scale: 0.85 }}
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: -80, scale: 0.82 }}
-                    transition={{ duration: transitionDuration, ease: [0.22, 1, 0.36, 1] }}
-                    className={`queue-node ${isFront ? 'is-front' : ''} ${
-                      isRear ? 'is-rear' : ''
-                    }`}
+                  <div
+                    className={`queue-node ${isFront ? 'is-front' : ''} ${isRear ? 'is-rear' : ''}`}
+                    style={{ width: 68 }}
                   >
                     <span style={{ fontSize: '0.66rem', color: 'var(--ink-muted)' }}>[{idx}]</span>
-                    <strong style={{ fontSize: '0.96rem' }}>{val}</strong>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700 }}>
-                      {isFront && isRear
-                        ? 'FRONT/REAR'
-                        : isFront
-                        ? 'FRONT'
-                        : isRear
-                        ? 'REAR'
-                        : '•'}
+                    <strong style={{ fontSize: '0.92rem' }}>{val}</strong>
+                    <span style={{ fontSize: '0.6rem', fontWeight: 700 }}>
+                      {isFront ? 'FRONT' : isRear ? 'REAR' : '•'}
                     </span>
-                  </motion.div>
+                  </div>
                 );
-              })}
-            </AnimatePresence>
+              }}
+            />
+          ) : (
+            <div className="queue-track">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {queue.map((val, idx) => {
+                  const isFront = idx === 0;
+                  const isRear = idx === queue.length - 1;
+                  return (
+                    <motion.div
+                      key={`q-${headOffset + idx}-${String(val)}`}
+                      layout
+                      initial={{ opacity: 0, x: 72, scale: 0.85 }}
+                      animate={{ opacity: 1, x: 0, scale: 1 }}
+                      exit={{ opacity: 0, x: -80, scale: 0.82 }}
+                      transition={{ duration: transitionDuration, ease: [0.22, 1, 0.36, 1] }}
+                      className={`queue-node ${isFront ? 'is-front' : ''} ${
+                        isRear ? 'is-rear' : ''
+                      }`}
+                    >
+                      <span style={{ fontSize: '0.66rem', color: 'var(--ink-muted)' }}>[{idx}]</span>
+                      <strong style={{ fontSize: '0.96rem' }}>{val}</strong>
+                      <span style={{ fontSize: '0.62rem', fontWeight: 700 }}>
+                        {isFront && isRear
+                          ? 'FRONT/REAR'
+                          : isFront
+                          ? 'FRONT'
+                          : isRear
+                          ? 'REAR'
+                          : '•'}
+                      </span>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
 
-            {queue.length === 0 && (
-              <div style={{ marginInline: 'auto', color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-                {isAr ? 'الطابور (Queue) فارغ []' : 'Queue is empty []'}
-              </div>
-            )}
+              {queue.length === 0 && (
+                <div style={{ marginInline: 'auto', color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
+                  {isAr ? 'الطابور (Queue) فارغ []' : 'Queue is empty []'}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {showSnapshotStrip && (
+          <div className="viz-snapshot-strip">
+            <span style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>
+              Queue (front → rear):
+            </span>
+            <code style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
+              [{queue.join(', ')}]
+            </code>
           </div>
-        </div>
-
-        <div className="viz-snapshot-strip">
-          <span style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>
-            Queue (front → rear):
-          </span>
-          <code style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
-            [{queue.join(', ')}]
-          </code>
-        </div>
+        )}
       </div>
     );
   }
@@ -287,12 +318,14 @@ export function SceneRenderer({
           )}
         </div>
 
-        <div className="viz-snapshot-strip">
-          <span style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>Array:</span>
-          <code style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
-            {snapshotText}
-          </code>
-        </div>
+        {showSnapshotStrip && (
+          <div className="viz-snapshot-strip">
+            <span style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>Array:</span>
+            <code style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
+              {snapshotText}
+            </code>
+          </div>
+        )}
       </div>
     );
   }
